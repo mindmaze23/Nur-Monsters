@@ -37,6 +37,7 @@
   text-decoration: none;
 }
 .topright { top: 72px; }
+.house-mobile-title { display: none; }
 dialog {
   width: min(420px, calc(100% - 24px));
   max-height: 80dvh;
@@ -69,7 +70,16 @@ dialog form { text-align: left; }
   padding: 8px 12px;
 }
 @media (max-width: 760px) {
-  .house-actions { top: 65px; right: 12px; }
-  .topright { top: 115px; }
+  .house-mobile-title {
+    display: block;
+    position: absolute;
+    top: 68px;
+    right: 12px;
+    margin: 0;
+    z-index: 5;
+    font-size: 19px;
+  }
+  .house-actions { top: 99px; right: 12px; }
+  .topright { top: 145px; }
   .house-actions a, .house-actions button { padding: 7px 11px; }
 }

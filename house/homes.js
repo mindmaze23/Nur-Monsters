@@ -17,9 +17,10 @@
     });
 
   function showHome(entry) {
-    const { monster, room, place } = entry;
+    const { monster, room, position, place } = entry;
     if (list.open) list.close();
     if (map && map.selected !== room) map.choose(room);
+    map?.focusPosition(position);
     const thumb = byId("monster-home-thumb");
     thumb.src = monster.thumb;
     thumb.alt = monster.name;
