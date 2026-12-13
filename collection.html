@@ -426,7 +426,10 @@ async function toggleNarration(button) {
   if (button === playingButton) { stopNarration(); return; }
   stopNarration();
   app.querySelectorAll("video").forEach(video => video.pause());
-  const voice = new Audio(currentArt.voice);
+  // Story recordings get a version query, bumped whenever they are replaced, so browsers skip their cached copy.
+  // Art-pack voices are data: URIs and must stay untouched.
+  const src = currentArt.voice.startsWith("data:") ? currentArt.voice : `${currentArt.voice}?v=5`;
+  const voice = new Audio(src);
   narration = voice;
   playingButton = button;
   button.dataset.idleLabel ||= button.querySelector("span:last-child").textContent;
