@@ -26,7 +26,7 @@
     thumb.alt = monster.name;
     byId("monster-home-name").textContent = monster.name;
     byId("monster-home-place").textContent = place;
-    byId("monster-home-profile").href = `index.html#monster-${String(monster.id).padStart(2, "0")}`;
+    byId("monster-home-profile").href = `collection.html#monster-${String(monster.id).padStart(2, "0")}`;
     if (!profile.open) profile.showModal();
   }
 

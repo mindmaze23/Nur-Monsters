@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c1428">
+  <meta name="description" content="אוסף 45 המפלצות של נור. ציורים, סיפורים, סרטונים ודפי צביעה.">
+  <title>המפלצות של נור</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --night: #1c1428;
+  --panel: #2a2039;
+  --cream: #fff3d7;
+  --soft: #d4c5dd;
+  --lime: #e5f37b;
+  --border: #67516f;
+  font-family: "Noto Sans Hebrew", Arial, sans-serif;
+  background: var(--night);
+  color: var(--cream);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 270px; }
+button, input, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 4px;
+}
+[hidden] { display: none !important; }
+#app { max-width: 1160px; padding: 0 clamp(14px, 4vw, 46px) 54px; margin: auto; }
+.cover { padding: clamp(20px, 4vw, 48px) 0 42px; text-align: center; }
+h1, h2, p { margin: 0; }
+h1[tabindex="-1"]:focus { outline: none; }
+.cover h1, .collection h1, .detail h1, .extras h1 {
+  font-size: clamp(2.65rem, 7vw, 5.25rem);
+  line-height: .99;
+  letter-spacing: -.05em;
+}
+.cover h1 { margin-bottom: 25px; }
+.cover .frame { position: relative; display: block; width: min(100%, 920px); margin: 0 auto 25px; }
+.cover .frame img { width: 100%; border-radius: 25px; display: block; box-shadow: 0 18px 50px #0b0812b5; }
+.cover .frame { background: #f7e3b8; border-radius: 25px; }
+.cover .cover-count { margin-top: 15px; color: var(--soft); }
+.action {
+  display: inline-flex; min-height: 44px; align-items: center; justify-content: center;
+  gap: .56rem; background: #332642; color: var(--cream); border: 1px solid var(--border);
+  border-radius: 999px; padding: 8px 15px; font-weight: 700;
+  text-decoration: none; white-space: nowrap;
+}
+.action:hover, .icon-only:hover { background: #4c385d; }
+.action.primary { color: #21172f; background: var(--lime); border-color: var(--lime); padding-inline: 20px; }
+.action.primary:hover { background: #f0fa9c; }
+.action[aria-pressed="true"] { background: var(--lime); color: #21172f; }
+.icon-only {
+  display: inline-grid; place-items: center; width: 44px; height: 44px;
+  color: var(--cream); border: 1px solid var(--border); background: #21192ede; border-radius: 50%;
+}
+.crit {
+  --icon-bg: #d9a4f4;
+  position: relative; display: inline-grid; flex-shrink: 0; place-items: center; width: 24px;
+  height: 18px; border-radius: 48% 48% 42% 40%; background: var(--icon-bg);
+  color: #221632; font: 900 14px/1 system-ui, sans-serif; isolation: isolate;
+}
+.crit::before {
+  content: ""; position: absolute; inset: -3px 1px auto; height: 8px;
+  background: var(--icon-bg); z-index: -1;
+  clip-path: polygon(0 0, 30% 56%, 72% 56%, 100% 0, 90% 100%, 9% 100%);
+}
+.crit[data-kind="back"] { --icon-bg: #e7b6f9; }
+.crit[data-kind="play"] { --icon-bg: #e5f37b; }
+.crit[data-kind="video"] { --icon-bg: #f1acb5; }
+.crit[data-kind="print"] { --icon-bg: #a3ebdb; }
+.crit[data-kind="zoom"] { --icon-bg: #ffd49b; }
+.crit[data-kind="voice"] { --icon-bg: #fdaaaf; }
+.crit[data-kind="close"] { --icon-bg: #ffbfa7; }
+.crit[data-kind="voice"]::after {
+  content: ""; width: 15px; height: 12px; background: currentColor;
+  clip-path: polygon(0 33%, 27% 33%, 53% 5%, 53% 95%, 27% 67%, 0 67%, 0 33%, 66% 35%, 74% 24%, 86% 39%, 86% 61%, 74% 77%, 66% 65%, 74% 56%, 74% 44%, 66% 35%, 88% 14%, 96% 6%, 100% 31%, 100% 69%, 96% 94%, 88% 86%, 95% 62%, 95% 38%, 88% 14%);
+}
+nav { padding: 22px 0 28px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.collection h1 { margin-bottom: 18px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 13px; }
+.filters input, .filters select {
+  min-height: 45px; background: #2a2039; color: var(--cream); border: 1px solid var(--border);
+  border-radius: 12px; padding: 8px 12px;
+}
+.filters input { flex: 1 0 180px; }
+.filters select { flex: 0 1 auto; }
+.count, .loading { color: var(--soft); }
+.count { margin-bottom: 18px; font-size: .94rem; }
+.gallery {
+  list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(10px, 2vw, 20px);
+  grid-template-columns: repeat(auto-fill, minmax(min(145px, 45%), 1fr));
+}
+.monster-card {
+  display: grid; position: relative; text-decoration: none; border-radius: 20px;
+  overflow: hidden; background: #342842; border: 1px solid var(--border);
+  transition: translate .17s, border-color .17s;
+}
+.monster-card:hover { translate: 0 -3px; border-color: var(--lime); }
+.monster-card:focus-visible { outline-offset: 2px; }
+.monster-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: #575555; }
+.monster-card span { text-align: center; font-size: clamp(1rem, 2.7vw, 1.35rem); font-weight: 800; padding: 9px 5px 10px; }
+.detail-lead {
+  display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(20px, 5vw, 64px);
+  margin: 0 0 36px;
+}
+.detail h1 { margin-bottom: 17px; }
+.detail .portrait { grid-column: 1; grid-row: 1; }
+.detail .bio { grid-column: 2; grid-row: 1; }
+.traits { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 20px; padding: 0; list-style: none; }
+.traits li { color: #201634; background: var(--lime); border-radius: 999px; padding: 4px 9px; font-size: .91rem; font-weight: 800; }
+.bio dl { display: grid; gap: 6px; margin: 0 0 18px; }
+.bio dt { color: #edbefa; font-weight: 800; }
+.bio dd { margin: 0 0 10px; font-size: 1.07rem; line-height: 1.55; }
+.bio .action { margin-top: 3px; }
+figure { margin: 0; }
+.frame { border: 0; background: none; color: inherit; padding: 0; cursor: zoom-in; }
+.art .frame, .portrait .frame { position: relative; display: block; width: 100%; }
+.art .frame img, .portrait .frame img {
+  width: 100%; object-fit: contain; display: block; border-radius: 18px;
+  background: #342842; border: 1px solid var(--border);
+}
+.portrait img { height: clamp(225px, 58vw, 420px); }
+.art { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 15px; }
+.art img { height: clamp(200px, 30vw, 350px); }
+.art .paper { background: #fff; }
+.zoom-mark {
+  pointer-events: none; position: absolute; inset: auto auto 9px 9px;
+  display: grid; place-items: center; width: 40px; height: 40px;
+  border: 1px solid var(--border); background: #23172ad9; border-radius: 50%;
+}
+figcaption { color: var(--soft); margin-top: 7px; font-size: .92rem; }
+figcaption .action { margin-top: 7px; }
+section + section { margin-top: 32px; }
+h2 { margin: 0 0 14px; font-size: clamp(1.45rem, 4vw, 2rem); }
+.clips {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(225px, 100%), 1fr)); gap: 16px;
+}
+.clips video { display: block; width: 100%; height: clamp(240px, 43vw, 360px); background: #120d1a; border: 1px solid var(--border); border-radius: 16px; }
+.extras section:first-of-type { margin-top: 30px; }
+dialog {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; border: 0; padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+  max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: #100d16f5;
+}
+dialog[open] { display: grid; place-items: center; }
+dialog::backdrop { background: #100d16; }
+dialog img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+#close-zoom { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+#notice {
+  position: fixed; z-index: 3; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); color: #21172f; background: var(--lime);
+  padding: 10px 16px; width: max-content; max-width: calc(100% - 28px); border-radius: 12px;
+}
+#print-page { display: none; }
+@media (max-width: 480px) {
+  .detail-lead { grid-template-columns: 1fr; gap: 15px; }
+  .detail .portrait { grid-area: 2 / 1; }
+  .detail .bio { grid-area: 1 / 1; }
+  .portrait img { height: min(82vw, 400px); }
+  .art { grid-template-columns: repeat(auto-fit, minmax(min(130px, 46%), 1fr)); }
+  .art img { height: clamp(158px, 42vw, 235px); }
+  .cover .frame img { border-radius: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monster-card { transition: none; }
+}
+@page { size: A4 portrait; margin: 14mm; }
+@media print {
+  :root { color-scheme: light; background: white; color: black; }
+  #app, dialog, #notice { display: none !important; }
+  #print-page { display: grid; justify-items: center; gap: 6mm; }
+  #print-page h1 { font-size: 22pt; }
+  #print-page img { display: block; width: 100%; height: 227mm; object-fit: contain; }
+}
+
+  .event-feed { display: grid; gap: 22px; max-width: 810px; margin-inline: auto; }
+  .event-post { background: #fff; border: 1px solid #e3deeb; border-radius: 20px; padding: clamp(14px, 3vw, 24px); }
+  .event-post figure { margin-inline: 0; }
+  .event-post h2 { margin-block: 0 14px; }
+  .owners { max-width: 810px; margin-inline: auto; }
+  .owners figure { margin-inline: 0; }
+  .owners .frame img { width: 100%; max-height: none; object-fit: contain; }
+  .owners .intro { font-size: clamp(17px, 3vw, 22px); }
+  .owners .story, .detail .story { margin: 26px 0; padding: clamp(20px, 4vw, 32px); background: #fff8eb; color: #423020; border-radius: 22px; line-height: 1.9; }
+  .owners .story h2, .detail .story h2 { font-size: clamp(22px, 4vw, 32px); margin-bottom: 14px; }
+  .owners .story p, .detail .story p { font-size: clamp(17px, 2.5vw, 21px); }
+  .owners .story .frame, .detail .story .frame { width: 100%; margin: 0 0 22px; }
+  .owners .story .frame img, .detail .story .frame img { width: 100%; border-radius: 16px; }
+</style>
+</head>
+<body>
+  <main id="app" aria-label="המפלצות של נור"></main>
+  <dialog id="zoom" aria-label="תמונה מוגדלת">
+    <button id="close-zoom" class="icon-only" type="button" aria-label="סגירת תמונה"></button>
+    <img id="zoom-image" alt="">
+  </dialog>
+  <div id="print-page" aria-hidden="true"><h1></h1><img alt=""></div>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <noscript>כדי לפתוח את אוסף המפלצות, יש להפעיל JavaScript בדפדפן.</noscript>
+<script src="monster-types.js"></script>
+<script src="gallery-data.js"></script>
+<script src="house-homes.js"></script>
+<script src="owners-stories.js"></script>
+<script src="monster-stories.js"></script>
+<script>
+"use strict";
+
+const app = document.querySelector("#app");
+const dialog = document.querySelector("#zoom");
+const zoomImage = document.querySelector("#zoom-image");
+const notice = document.querySelector("#notice");
+const printPage = document.querySelector("#print-page");
+const packs = new Map();
+const glyphs = { back: "↩", play: "▶", print: "▤", zoom: "⌕", voice: "", close: "×", video: "▸" };
+const number = value => String(value).padStart(2, "0");
+const escape = value => String(value).replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[character]);
+const icon = kind => `<span class="crit" data-kind="${kind}" aria-hidden="true">${glyphs[kind]}</span>`;
+const link = (href, label, kind, primary = false) =>
+  `<a class="action${primary ? " primary" : ""}" href="${href}">${icon(kind)}${label}</a>`;
+
+let currentMonster;
+let currentArt;
+let narration;
+let playingButton;
+let loadingRoute = 0;
+let filterText = "";
+let filterGroup = 0;
+let deckScroll = 0;
+let noticeTimeout;
+let viewedElement;
+
+document.querySelector("#close-zoom").innerHTML = icon("close");
+document.querySelector("#close-zoom").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+dialog.addEventListener("close", () => {
+  zoomImage.removeAttribute("src");
+  document.body.style.overflow = "";
+  viewedElement?.focus({ preventScroll: true });
+});
+
+function displayNotice(message) {
+  clearTimeout(noticeTimeout);
+  notice.textContent = message;
+  notice.hidden = false;
+  noticeTimeout = setTimeout(() => { notice.hidden = true; }, 4300);
+}
+
+function imageButton(source, label, paper = false) {
+  return `<button type="button" class="frame" data-zoom aria-label="הגדלה: ${escape(label)}">
+    <img class="${paper ? "paper" : ""}" src="${escape(source)}" alt="${escape(label)}">
+    <span class="zoom-mark">${icon("zoom")}</span></button>`;
+}
+
+function nav(back = "#collection", label = "חזרה לאוסף") {
+  return `<nav aria-label="ניווט">${link(back, label, "back")}</nav>`;
+}
+
+function renderCover() {
+  app.innerHTML = `<section class="cover"><h1 tabindex="-1">המפלצות של נור</h1>
+    ${imageButton("media/people/cover-emil-nur.webp", "אמיל ונור ליד השלט של ביתם")}
+    ${link("#collection", "כניסה לאוסף", "play", true)}
+    ${link("index.html", "למשחק של נור", "zoom")}
+    <p class="cover-count">סדרה 01 · ${GALLERY.monsters.length} מפלצות</p></section>`;
+}
+
+function renderGrid() {
+  const query = filterText.trim().toLocaleLowerCase("he");
+  const filtered = GALLERY.monsters.filter(monster => {
+    const values = [monster.name, MONSTER_TYPES[monster.id - 1], monsterHome(monster), monster.hobby, monster.appearance, ...monster.traits];
+    return (!filterGroup || filterGroup === monster.group) &&
+      (!query || values.join(" ").toLocaleLowerCase("he").includes(query));
+  });
+  app.querySelector(".count").textContent =
+    filtered.length ? `${filtered.length} מתוך ${GALLERY.monsters.length} מפלצות` : "לא נמצאו מפלצות";
+  app.querySelector(".gallery").innerHTML = filtered.map(monster => `<li>
+    <a class="monster-card" href="#monster-${number(monster.id)}">
+      <img src="${escape(monster.thumb)}" alt="" loading="lazy" decoding="async">
+      <span>${escape(monster.name)}</span></a></li>`).join("");
+}
+
+function renderCollection() {
+  app.innerHTML = `<section class="collection"><nav aria-label="ניווט">
+    ${link("#cover", "לעטיפה", "back")}
+    ${GALLERY.hasExtras ? link("#events", "אירועי מפלצות", "video") : ""}
+    ${link("#owners", "אמיל ונור", "play")}
+    ${link("house.html", "הבית של נור", "zoom")}
+    ${link("cards.html", "קלפי אספנות והדפסה", "print")}
+    </nav><h1 tabindex="-1">המפלצות של נור</h1>
+    <div class="filters">
+      <input type="search" id="monster-search" aria-label="חיפוש מפלצת" placeholder="חיפוש מפלצת">
+      <select id="monster-group" aria-label="סינון לפי קבוצה">
+        <option value="0">כל הקבוצות</option>
+        ${[1, 2, 3, 4, 5].map(group => `<option value="${group}">קבוצה ${group}</option>`).join("")}
+      </select>
+    </div>
+    <p class="count" aria-live="polite"></p><ul class="gallery"></ul></section>`;
+  const search = app.querySelector("#monster-search");
+  const group = app.querySelector("#monster-group");
+  search.value = filterText;
+  group.value = filterGroup;
+  search.addEventListener("input", () => { filterText = search.value; renderGrid(); });
+  group.addEventListener("change", () => { filterGroup = Number(group.value); renderGrid(); });
+  renderGrid();
+}
+
+function getPack(path) {
+  if (!packs.has(path)) {
+    const request = fetch(path).then(response => {
+      if (!response.ok) throw new Error(`Media file ${response.status}`);
+      return response.json();
+    }).catch(error => {
+      packs.delete(path);
+      throw error;
+    });
+    packs.set(path, request);
+  }
+  return packs.get(path);
+}
+
+function figure(source, label, coloring = false) {
+  return `<figure>${imageButton(source, label, coloring)}<figcaption>${escape(label)}
+    ${coloring ? `<br><button type="button" class="action" data-print>${icon("print")}הדפסה</button>` : ""}
+    </figcaption></figure>`;
+}
+
+function clipsMarkup(clips) {
+  return `<div class="clips">${clips.map((clip, index) => `<figure>
+    <video controls playsinline preload="none" src="media/video/${number(clip.id)}.mp4"
+      ${clip.poster ? `poster="${escape(clip.poster)}"` : ""}
+      aria-label="${escape(clip.label || `סרטון ${index + 1}`)}"></video>
+    <figcaption>${escape(clip.label || `סרטון ${index + 1}`)}</figcaption>
+  </figure>`).join("")}</div>`;
+}
+
+function monsterHome(monster) {
+  return MONSTER_HOMES[monster.id]?.[2] || monster.home;
+}
+
+function renderMonster(monster, art) {
+  currentMonster = monster;
+  const story = MONSTER_STORIES[monster.id];
+  // A recorded story replaces the older portrait narration once it exists.
+  currentArt = { ...art, voice: story?.voice || art.voice };
+  const drawings = art.drawings.map((source, index) => figure(source, index ? "ציור מקורי נוסף" : "הציור המקורי של נור"));
+  if (art.coloring) drawings.push(figure(art.coloring, "דף צביעה", true));
+
+  app.innerHTML = `<article class="detail">${nav()}<div class="detail-lead">
+    <figure class="portrait">${imageButton(art.portrait, monster.name)}</figure>
+    <div class="bio">
+      <h1 tabindex="-1">${escape(monster.name)}</h1>
+      <ul class="traits" aria-label="תכונות">${monster.traits.map(trait => `<li>${escape(trait)}</li>`).join("")}</ul>
+      <dl>
+        ${MONSTER_TYPES[monster.id - 1] ? `<dt>סוג מפלצת</dt><dd>${escape(MONSTER_TYPES[monster.id - 1])}</dd>` : ""}
+        ${monster.appearance ? `<dt>מראה</dt><dd>${escape(monster.appearance)}</dd>` : ""}
+        <dt>בית</dt><dd>${escape(monsterHome(monster))}
+          ${MONSTER_HOMES[monster.id] ? `<br><a href="house.html#monster-${number(monster.id)}">למצוא את הבית בדגם</a>` : ""}
+        </dd>
+        <dt>הפעילות הסודית</dt><dd>${escape(monster.hobby)}</dd>
+      </dl>
+      ${currentArt.voice ? `<button type="button" class="action primary" data-voice aria-pressed="false">
+        ${icon("voice")}<span>${story?.voice ? "להאזנה לסיפור" : "ספרי לי"}</span></button>` : ""}
+    </div></div>
+    ${story ? `<article class="story" aria-labelledby="story-${monster.id}">
+      <h2 id="story-${monster.id}">${escape(story.title)}</h2>
+      ${story.illustration ? imageButton(story.illustration, story.title) : ""}
+      <p>${escape(story.text)}</p>
+    </article>` : ""}
+    ${drawings.length ? `<section><h2>ציורים</h2><div class="art">${drawings.join("")}</div></section>` : ""}
+    ${art.clips.length ? `<section><h2>סרטונים</h2>${clipsMarkup(art.clips)}</section>` : ""}
+    </article>`;
+}
+
+function renderOwners() {
+  const story = OWNER_STORIES[0];
+  currentArt = { voice: story.voice };
+  app.innerHTML = `<section class="owners">${nav()}<h1 tabindex="-1">אמיל ונור</h1>
+    <p class="intro">אמיל בן 11 ונור בן 5 הם שני אחים שחולקים בית עם מפלצות קטנות.</p>
+    <figure>${imageButton("media/people/emil-and-nur.webp", "אמיל ונור באיור, עם מחברת הציורים של נור")}</figure>
+    <article class="story" aria-labelledby="story-${escape(story.id)}">
+      <h2 id="story-${escape(story.id)}">${escape(story.title)}</h2>
+      ${imageButton(story.illustration, story.illustrationAlt)}
+      <p>${escape(story.text)}</p>
+      ${story.voice ? `<button type="button" class="action primary" data-voice aria-pressed="false">${icon("voice")}<span>להאזנה לסיפור</span></button>` : ""}
+    </article>
+    ${link("house.html", "להיכנס לבית של נור", "zoom", true)}
+    </section>`;
+}
+
+async function renderEvents(request) {
+  app.innerHTML = `<section class="extras">${nav()}<h1 tabindex="-1">אירועי מפלצות</h1>
+    <p class="loading" role="status">טוען את האלבום…</p></section>`;
+  const data = await getPack("media/art/extras.json");
+  if (request !== loadingRoute) return;
+
+  const events = [{
+    title: "התמונה המשפחתית",
+    photo: "media/events/family-portrait.jpg",
+    clips: data.group
+  }];
+  app.querySelector(".loading").outerHTML = `<div class="event-feed">
+    ${events.map(event => `<article class="event-post"><h2>${escape(event.title)}</h2>
+      ${event.photo ? figure(event.photo, "התמונה הקבוצתית של 45 המפלצות") : ""}
+      ${clipsMarkup(event.clips)}</article>`).join("")}
+    <section><h2>עוד מהארכיון</h2>${clipsMarkup(data.extras)}</section>
+    </div>`;
+}
+
+function stopNarration() {
+  if (narration) { narration.pause(); narration = undefined; }
+  if (playingButton) {
+    playingButton.setAttribute("aria-pressed", "false");
+    playingButton.querySelector("span:last-child").textContent = playingButton.dataset.idleLabel || "ספרי לי";
+    playingButton = undefined;
+  }
+}
+
+async function toggleNarration(button) {
+  if (button === playingButton) { stopNarration(); return; }
+  stopNarration();
+  app.querySelectorAll("video").forEach(video => video.pause());
+  const voice = new Audio(currentArt.voice);
+  narration = voice;
+  playingButton = button;
+  button.dataset.idleLabel ||= button.querySelector("span:last-child").textContent;
+  button.setAttribute("aria-pressed", "true");
+  button.querySelector("span:last-child").textContent = "עצירת הקריינות";
+  voice.addEventListener("ended", () => { if (voice === narration) stopNarration(); });
+  try {
+    await voice.play();
+  } catch {
+    if (voice === narration) {
+      stopNarration();
+      displayNotice("הקריינות לא נטענה. נסו שוב.");
+    }
+  }
+}
+
+async function printColoring() {
+  const image = printPage.querySelector("img");
+  printPage.querySelector("h1").textContent = currentMonster.name;
+  image.src = currentArt.coloring;
+  try {
+    await image.decode();
+    window.print();
+  } catch {
+    displayNotice("דף הצביעה לא נטען. נסו שוב.");
+  }
+}
+
+app.addEventListener("click", event => {
+  const button = event.target.closest("[data-zoom], [data-voice], [data-print]");
+  if (!button) {
+    if (event.target.closest(".monster-card")) deckScroll = window.scrollY;
+    return;
+  }
+  if (button.hasAttribute("data-zoom")) {
+    const image = button.querySelector("img");
+    zoomImage.src = image.src;
+    zoomImage.alt = image.alt;
+    viewedElement = button;
+    document.body.style.overflow = "hidden";
+    dialog.showModal();
+  } else if (button.hasAttribute("data-voice")) {
+    void toggleNarration(button);
+  } else {
+    void printColoring();
+  }
+});
+
+app.addEventListener("play", event => {
+  if (!(event.target instanceof HTMLVideoElement)) return;
+  stopNarration();
+  app.querySelectorAll("video").forEach(video => { if (video !== event.target) video.pause(); });
+}, true);
+
+async function route() {
+  const request = ++loadingRoute;
+  stopNarration();
+  if (dialog.open) dialog.close();
+  currentMonster = undefined;
+  currentArt = undefined;
+  const hash = location.hash;
+  const match = /^#monster-(\d{1,2})$/.exec(hash);
+  const monster = match && GALLERY.monsters.find(item => item.id === Number(match[1]));
+  try {
+    if (monster) {
+      app.innerHTML = `<article class="detail">${nav()}<h1 tabindex="-1">${escape(monster.name)}</h1>
+        <p class="loading" role="status">טוען את דף המפלצת…</p></article>`;
+      window.scrollTo(0, 0);
+      const pack = await getPack(`media/art/${number(Math.ceil(monster.id / 3))}.json`);
+      if (request !== loadingRoute) return;
+      renderMonster(monster, pack[monster.id]);
+    } else if (hash === "#collection") {
+      renderCollection();
+    } else if (hash === "#owners") {
+      renderOwners();
+    } else if ((hash === "#events" || hash === "#clips") && GALLERY.hasExtras) {
+      await renderEvents(request);
+      if (request !== loadingRoute) return;
+    } else {
+      renderCover();
+    }
+  } catch {
+    if (request !== loadingRoute) return;
+    app.innerHTML = `${nav()}<p role="alert">הדף לא נטען. אפשר לחזור לאוסף או לרענן את העמוד.</p>`;
+  }
+  const pageTitle = app.querySelector("h1")?.textContent;
+  document.title = pageTitle && pageTitle !== "המפלצות של נור" ? `${pageTitle} | המפלצות של נור` : "המפלצות של נור";
+  app.querySelector("h1")?.focus({ preventScroll: true });
+  window.scrollTo(0, hash === "#collection" ? deckScroll : 0);
+}
+
+window.addEventListener("hashchange", () => { void route(); });
+void route();
+
+</script>
+</body>
+</html>

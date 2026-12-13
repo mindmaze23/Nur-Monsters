@@ -7,7 +7,9 @@ const pad2 = n => String(n).padStart(2, "0");
 const byId = new Map(MONSTERS.map(m => [m.id, m]));
 const roomOf = key => ROOMS.find(r => r.key === key);
 const inRoom = key => MONSTERS.filter(m => m.room === key);
-const asset = (id, file) => `assets/m/${pad2(id)}/${file}`;
+const asset = (id, file) => `kids/assets/m/${pad2(id)}/${file}`;
+// Bumped whenever recordings are replaced, so browsers fetch the new audio instead of a cached copy.
+const AUDIO_V = "?v=4";
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -34,7 +36,7 @@ const Sound = {
   },
   src(key) {
     if (GENDERED.has(key)) key += S.gender === "girl" ? "_g" : "_b";
-    return `assets/voice/${key}.mp3`;
+    return `kids/assets/voice/${key}.mp3${AUDIO_V}`;
   },
   stopVoice() {
     if (this.voice) { this.voice.onended = null; this.voice.pause(); this.voice = null; }
@@ -56,7 +58,7 @@ const Sound = {
   say(key) { return this.play(this.src(key)); },
   sfx(name, vol = .7) {
     if (S.muted) return;
-    const a = new Audio(`assets/sfx/${name}.mp3`);
+    const a = new Audio(`kids/assets/sfx/${name}.mp3`);
     a.volume = vol;
     a.play().catch(() => {});
   },
@@ -64,7 +66,7 @@ const Sound = {
     if (name === this.musicName && !this.music.paused) return;
     this.musicName = name;
     if (!name || S.muted || !S.music) { this.music.pause(); return; }
-    const src = `assets/music/${name}.mp3`;
+    const src = `kids/assets/music/${name}.mp3`;
     if (!this.music.src.endsWith(src)) this.music.src = src;
     this.music.play().catch(() => {});
   },
@@ -467,7 +469,7 @@ function openEncounter(m, fresh) {
   $(".enc-story").hidden = !story;
   const art = $("#encStoryArt");
   art.hidden = !story?.illustration;
-  if (story?.illustration) { art.src = "../" + story.illustration; art.alt = story.title; }
+  if (story?.illustration) { art.src = story.illustration; art.alt = story.title; }
   const pol = $("#encDrawing");
   pol.hidden = !m.drawings;
   if (m.drawings) pol.querySelector("img").src = asset(m.id, "drawing0.webp");
@@ -482,7 +484,7 @@ function openEncounter(m, fresh) {
   })();
 }
 // The recorded story replaces the older portrait narration once it exists.
-const monsterVoice = m => MONSTER_STORIES[m.id]?.voice ? "../" + MONSTER_STORIES[m.id].voice : asset(m.id, "voice.mp3");
+const monsterVoice = m => MONSTER_STORIES[m.id]?.voice ? MONSTER_STORIES[m.id].voice + AUDIO_V : asset(m.id, "voice.mp3");
 function closeEncounter() {
   $("#encounter").hidden = true;
   encMonster = null;
@@ -506,7 +508,7 @@ function playVideo(id) {
   const v = $("#videoEl");
   Sound.stopVoice();
   Sound.music.pause();
-  v.src = `../media/video/${pad2(id)}.mp4`;
+  v.src = `media/video/${pad2(id)}.mp4`;
   v.muted = S.muted;
   $("#videoBox").hidden = false;
   document.body.classList.add("video-on");
@@ -534,16 +536,16 @@ function showStory(arg) {
   Sound.setMusic("night");
   if (arg !== undefined && OWNER_STORIES[+arg]) storyIndex = +arg;
   const story = OWNER_STORIES[storyIndex];
-  $("#storyArt").src = "../" + story.illustration;
+  $("#storyArt").src = story.illustration;
   $("#storyArt").alt = story.illustrationAlt;
   $("#storyTitle").textContent = story.title;
   $("#storyText").textContent = story.text;
   $("#storyPlay").hidden = !story.voice;
-  if (story.voice) Sound.play("../" + story.voice);
+  if (story.voice) Sound.play(story.voice + AUDIO_V);
 }
 $("#storyPlay").addEventListener("click", () => {
   const story = OWNER_STORIES[storyIndex];
-  if (story.voice) Sound.play("../" + story.voice);
+  if (story.voice) Sound.play(story.voice + AUDIO_V);
 });
 
 /* ---------------- album ---------------- */
