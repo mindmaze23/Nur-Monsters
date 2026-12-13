@@ -428,7 +428,7 @@ async function toggleNarration(button) {
   app.querySelectorAll("video").forEach(video => video.pause());
   // Story recordings get a version query, bumped whenever they are replaced, so browsers skip their cached copy.
   // Art-pack voices are data: URIs and must stay untouched.
-  const src = currentArt.voice.startsWith("data:") ? currentArt.voice : `${currentArt.voice}?v=5`;
+  const src = currentArt.voice.startsWith("data:") ? currentArt.voice : `${currentArt.voice}?v=6`;
   const voice = new Audio(src);
   narration = voice;
   playingButton = button;
