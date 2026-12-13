@@ -204,9 +204,6 @@ function fitRect(r, margin, reserveRight = 0) {
 // The activity buttons sit on the right of the house view.
 const houseFit = () => fitRect(HOUSE_RECT, 12, vp.clientWidth > vp.clientHeight ? 96 : 0);
 const HOUSE_RECT = { x: 2, y: 3, w: 93, h: 91 };
-// The overview opens zoomed in so the rooms are not crowded; dragging moves the map.
-const HOUSE_ZOOM = 1.8;
-let lastRoom = null;
 
 // Keeps the house filling the screen while panning, or centred when it is smaller than the screen.
 function clampXform(t) {
@@ -216,12 +213,6 @@ function clampXform(t) {
   const tx = w <= vw ? (vw - w) / 2 - x0 : Math.min(pad - x0, Math.max(vw - pad - x0 - w, t.tx));
   const ty = h <= vh ? (vh - h) / 2 - y0 : Math.min(pad - y0, Math.max(vh - pad - y0 - h, t.ty));
   return { s: t.s, tx, ty };
-}
-function houseOverview() {
-  const s = Math.min(houseFit().s * HOUSE_ZOOM, 1);
-  const r = lastRoom ? roomOf(lastRoom) : HOUSE_RECT;
-  const cx = (r.x + r.w / 2) / 100 * WW, cy = (r.y + r.h / 2) / 100 * WH;
-  return clampXform({ s, tx: vp.clientWidth / 2 - cx * s, ty: vp.clientHeight / 2 - cy * s });
 }
 const toScreen = m => ({ x: m.x / 100 * WW * xf.s + xf.tx, y: m.y / 100 * WH * xf.s + xf.ty });
 const toWorld = (sx, sy) => ({ x: (sx - xf.tx) / xf.s / WW * 100, y: (sy - xf.ty) / xf.s / WH * 100 });
@@ -269,7 +260,7 @@ function showHouse() {
   refreshHouse();
   Sound.setMusic("night");
   const first = !world.style.transform;
-  setXform(houseOverview(), !first);
+  setXform(houseFit(), !first);
   $("#rotateHint").hidden = !(innerHeight > innerWidth * 1.1);
   if (introPending) {
     introPending = false;
@@ -284,7 +275,6 @@ function roomPips() {
 }
 function showRoom(key) {
   roomKey = key;
-  lastRoom = key;
   const r = roomOf(key);
   $("#houseScreen").classList.add("in-room");
   $("#rotateHint").hidden = true;
@@ -903,7 +893,7 @@ $("#drawDone").addEventListener("click", async () => {
 });
 addEventListener("resize", () => {
   if (current === "draw") sizeDrawCanvas();
-  if (current === "house") setXform(houseOverview(), false);
+  if (current === "house") setXform(houseFit(), false);
   if (current === "room" && roomKey) { const r = roomOf(roomKey); setXform(fitRect({ x: r.x - 1, y: r.y - 2, w: r.w + 2, h: r.h + 4 }, 8), false); }
 });
 
