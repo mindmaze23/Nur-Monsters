@@ -133,7 +133,7 @@ function updateBadge(bump) {
 
 /* ---------------- routing ---------------- */
 let current = null;
-const screens = { gate: "#gate", house: "#houseScreen", room: "#houseScreen", album: "#albumScreen", party: "#partyScreen", color: "#colorScreen", whois: "#whoisScreen", draw: "#drawScreen" };
+const screens = { gate: "#gate", house: "#houseScreen", room: "#houseScreen", story: "#storyScreen", album: "#albumScreen", party: "#partyScreen", color: "#colorScreen", whois: "#whoisScreen", draw: "#drawScreen" };
 function go(route) { location.hash = route ? "#/" + route : ""; }
 function route() {
   const [name = "", arg] = location.hash.replace(/^#\/?/, "").split("/");
@@ -145,11 +145,11 @@ function route() {
   stopHint();
   for (const s of $$(".screen")) s.classList.toggle("active", s.matches(screens[view]));
   $("#bar").hidden = view === "gate";
-  for (const b of $$(".bar-btn[data-go]")) b.classList.toggle("here", b.dataset.go === view || (view === "room" && b.dataset.go === "house"));
+  for (const b of $$(".bar-btn[data-go]")) b.classList.toggle("here", b.dataset.go === view || (["room", "story"].includes(view) && b.dataset.go === "house"));
   const prev = current;
   current = view;
   if (prev === "party" && view !== "party") stopParty();
-  ({ gate: showGate, house: showHouse, room: () => showRoom(arg), album: showAlbum, party: showParty, color: () => showColor(arg), whois: showWhois, draw: showDraw })[view]();
+  ({ gate: showGate, house: showHouse, room: () => showRoom(arg), story: () => showStory(arg), album: showAlbum, party: showParty, color: () => showColor(arg), whois: showWhois, draw: showDraw })[view]();
 }
 
 /* ---------------- gate ---------------- */
@@ -202,6 +202,25 @@ function fitRect(r, margin, reserveRight = 0) {
 // The activity buttons sit on the right of the house view.
 const houseFit = () => fitRect(HOUSE_RECT, 12, vp.clientWidth > vp.clientHeight ? 96 : 0);
 const HOUSE_RECT = { x: 2, y: 3, w: 93, h: 91 };
+// The overview opens zoomed in so the rooms are not crowded; dragging moves the map.
+const HOUSE_ZOOM = 1.8;
+let lastRoom = null;
+
+// Keeps the house filling the screen while panning, or centred when it is smaller than the screen.
+function clampXform(t) {
+  const vw = vp.clientWidth, vh = vp.clientHeight, pad = 24;
+  const x0 = HOUSE_RECT.x / 100 * WW * t.s, w = HOUSE_RECT.w / 100 * WW * t.s;
+  const y0 = HOUSE_RECT.y / 100 * WH * t.s, h = HOUSE_RECT.h / 100 * WH * t.s;
+  const tx = w <= vw ? (vw - w) / 2 - x0 : Math.min(pad - x0, Math.max(vw - pad - x0 - w, t.tx));
+  const ty = h <= vh ? (vh - h) / 2 - y0 : Math.min(pad - y0, Math.max(vh - pad - y0 - h, t.ty));
+  return { s: t.s, tx, ty };
+}
+function houseOverview() {
+  const s = Math.min(houseFit().s * HOUSE_ZOOM, 1);
+  const r = lastRoom ? roomOf(lastRoom) : HOUSE_RECT;
+  const cx = (r.x + r.w / 2) / 100 * WW, cy = (r.y + r.h / 2) / 100 * WH;
+  return clampXform({ s, tx: vp.clientWidth / 2 - cx * s, ty: vp.clientHeight / 2 - cy * s });
+}
 const toScreen = m => ({ x: m.x / 100 * WW * xf.s + xf.tx, y: m.y / 100 * WH * xf.s + xf.ty });
 const toWorld = (sx, sy) => ({ x: (sx - xf.tx) / xf.s / WW * 100, y: (sy - xf.ty) / xf.s / WH * 100 });
 
@@ -248,7 +267,7 @@ function showHouse() {
   refreshHouse();
   Sound.setMusic("night");
   const first = !world.style.transform;
-  setXform(houseFit(), !first);
+  setXform(houseOverview(), !first);
   $("#rotateHint").hidden = !(innerHeight > innerWidth * 1.1);
   if (introPending) {
     introPending = false;
@@ -263,6 +282,7 @@ function roomPips() {
 }
 function showRoom(key) {
   roomKey = key;
+  lastRoom = key;
   const r = roomOf(key);
   $("#houseScreen").classList.add("in-room");
   $("#rotateHint").hidden = true;
@@ -302,12 +322,55 @@ function vpPoint(e) {
   const b = vp.getBoundingClientRect();
   return { x: e.clientX - b.left, y: e.clientY - b.top };
 }
-vp.addEventListener("pointermove", e => { if (roomKey) { const p = vpPoint(e); moveBeam(p.x, p.y); } });
+// Panning: drag the map in the house view, or hold Space and drag anywhere (in a room a plain drag moves the flashlight).
+let spaceDown = false, drag = null, suppressClick = false;
+const typing = () => ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+addEventListener("keydown", e => {
+  if (e.code !== "Space" || typing() || !["house", "room"].includes(current)) return;
+  e.preventDefault();
+  spaceDown = true;
+  vp.classList.add("grab");
+});
+addEventListener("keyup", e => {
+  if (e.code !== "Space") return;
+  if (["house", "room"].includes(current)) e.preventDefault();
+  spaceDown = false;
+  vp.classList.remove("grab");
+});
+addEventListener("blur", () => { spaceDown = false; vp.classList.remove("grab"); });
+
 vp.addEventListener("pointerdown", e => {
   const p = vpPoint(e);
-  if (roomKey) { moveBeam(p.x, p.y); return; }
+  drag = { x: p.x, y: p.y, tx: xf.tx, ty: xf.ty, moved: false, pan: spaceDown || !roomKey };
+  if (drag.pan) vp.setPointerCapture(e.pointerId);
+  if (roomKey && !spaceDown) moveBeam(p.x, p.y);
 });
+vp.addEventListener("pointermove", e => {
+  const p = vpPoint(e);
+  if (drag && drag.pan && (drag.moved || Math.hypot(p.x - drag.x, p.y - drag.y) > 8)) {
+    drag.moved = true;
+    vp.classList.add("grabbing");
+    const t = { s: xf.s, tx: drag.tx + p.x - drag.x, ty: drag.ty + p.y - drag.y };
+    setXform(roomKey ? t : clampXform(t), false);
+    return;
+  }
+  if (roomKey) moveBeam(p.x, p.y);
+});
+for (const ev of ["pointerup", "pointercancel"]) vp.addEventListener(ev, () => {
+  if (drag?.moved) suppressClick = true;
+  drag = null;
+  vp.classList.remove("grabbing");
+});
+vp.addEventListener("wheel", e => {
+  if (roomKey) return;
+  e.preventDefault();
+  const p = vpPoint(e), fit = houseFit().s;
+  const s = Math.min(Math.max(xf.s * Math.exp(-e.deltaY * .0015), fit), Math.max(fit * 4, 1));
+  setXform(clampXform({ s, tx: p.x - (p.x - xf.tx) * s / xf.s, ty: p.y - (p.y - xf.ty) * s / xf.s }), false);
+}, { passive: false });
+
 vp.addEventListener("click", e => {
+  if (suppressClick) { suppressClick = false; return; }
   const p = vpPoint(e);
   const w = toWorld(p.x, p.y);
   if (!roomKey) {
@@ -399,6 +462,12 @@ function openEncounter(m, fresh) {
   st.alt = m.name;
   st.style.animation = "none"; void st.offsetWidth; st.style.animation = "";
   $("#encName").textContent = m.name;
+  const story = MONSTER_STORIES[m.id];
+  $("#encStoryText").textContent = story ? story.text : "";
+  $(".enc-story").hidden = !story;
+  const art = $("#encStoryArt");
+  art.hidden = !story?.illustration;
+  if (story?.illustration) { art.src = "../" + story.illustration; art.alt = story.title; }
   const pol = $("#encDrawing");
   pol.hidden = !m.drawings;
   if (m.drawings) pol.querySelector("img").src = asset(m.id, "drawing0.webp");
@@ -409,14 +478,16 @@ function openEncounter(m, fresh) {
   stopHint();
   (async () => {
     if (fresh) await Sound.say(pick(["found", "detective", "praise_n"]));
-    if (encMonster === m && !ov.hidden) Sound.play(asset(m.id, "voice.mp3"));
+    if (encMonster === m && !ov.hidden) Sound.play(monsterVoice(m));
   })();
 }
+// The recorded story replaces the older portrait narration once it exists.
+const monsterVoice = m => MONSTER_STORIES[m.id]?.voice ? "../" + MONSTER_STORIES[m.id].voice : asset(m.id, "voice.mp3");
 function closeEncounter() {
   $("#encounter").hidden = true;
   encMonster = null;
 }
-$("#encVoice").addEventListener("click", () => encMonster && Sound.play(asset(encMonster.id, "voice.mp3")));
+$("#encVoice").addEventListener("click", () => encMonster && Sound.play(monsterVoice(encMonster)));
 $("#encDrawing").addEventListener("click", () => Sound.say("by_nur"));
 $("#encVideo").addEventListener("click", () => encMonster && playVideo(pick(encMonster.clips)));
 $("#encClose").addEventListener("click", () => { Sound.stopVoice(); closeEncounter(); });
@@ -438,12 +509,14 @@ function playVideo(id) {
   v.src = `../media/video/${pad2(id)}.mp4`;
   v.muted = S.muted;
   $("#videoBox").hidden = false;
+  document.body.classList.add("video-on");
   v.play().catch(() => {});
 }
 $("#videoClose").addEventListener("click", () => {
   const v = $("#videoEl");
   v.pause(); v.removeAttribute("src"); v.load();
   $("#videoBox").hidden = true;
+  document.body.classList.remove("video-on");
   Sound.setMusic(Sound.musicName);
 });
 $("#videoEl").addEventListener("ended", () => $("#videoClose").click());
@@ -454,6 +527,24 @@ function closeOverlays() {
   $("#viewer").hidden = true;
   $("#parents").hidden = true;
 }
+
+/* ---------------- Emil and Nur's stories ---------------- */
+let storyIndex = OWNER_STORIES.length - 1;
+function showStory(arg) {
+  Sound.setMusic("night");
+  if (arg !== undefined && OWNER_STORIES[+arg]) storyIndex = +arg;
+  const story = OWNER_STORIES[storyIndex];
+  $("#storyArt").src = "../" + story.illustration;
+  $("#storyArt").alt = story.illustrationAlt;
+  $("#storyTitle").textContent = story.title;
+  $("#storyText").textContent = story.text;
+  $("#storyPlay").hidden = !story.voice;
+  if (story.voice) Sound.play("../" + story.voice);
+}
+$("#storyPlay").addEventListener("click", () => {
+  const story = OWNER_STORIES[storyIndex];
+  if (story.voice) Sound.play("../" + story.voice);
+});
 
 /* ---------------- album ---------------- */
 let albumTab = 1;
@@ -691,7 +782,7 @@ function whoRound() {
   } else {
     stage.innerHTML = `<button class="who-speaker" aria-label="לשמוע שוב"><svg viewBox="0 0 48 48"><use href="#i-sound"/></svg></button>`;
     const sp = $(".who-speaker", stage);
-    const playIt = () => { sp.classList.add("playing"); Sound.play(asset(who.target.id, "voice.mp3")).then(() => sp.classList.remove("playing")); };
+    const playIt = () => { sp.classList.add("playing"); Sound.play(monsterVoice(who.target)).then(() => sp.classList.remove("playing")); };
     sp.addEventListener("click", playIt);
     playIt();
   }
@@ -810,7 +901,7 @@ $("#drawDone").addEventListener("click", async () => {
 });
 addEventListener("resize", () => {
   if (current === "draw") sizeDrawCanvas();
-  if (current === "house") setXform(houseFit(), false);
+  if (current === "house") setXform(houseOverview(), false);
   if (current === "room" && roomKey) { const r = roomOf(roomKey); setXform(fitRect({ x: r.x - 1, y: r.y - 2, w: r.w + 2, h: r.h + 4 }, 8), false); }
 });
 

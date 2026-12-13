@@ -187,11 +187,11 @@ dialog img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: conta
   .owners figure { margin-inline: 0; }
   .owners .frame img { width: 100%; max-height: none; object-fit: contain; }
   .owners .intro { font-size: clamp(17px, 3vw, 22px); }
-  .owners .story { margin: 26px 0; padding: clamp(20px, 4vw, 32px); background: #fff8eb; color: #423020; border-radius: 22px; line-height: 1.9; }
-  .owners .story h2 { font-size: clamp(22px, 4vw, 32px); margin-bottom: 14px; }
-  .owners .story p { font-size: clamp(17px, 2.5vw, 21px); }
-  .owners .story .frame { width: 100%; margin: 0 0 22px; }
-  .owners .story .frame img { width: 100%; border-radius: 16px; }
+  .owners .story, .detail .story { margin: 26px 0; padding: clamp(20px, 4vw, 32px); background: #fff8eb; color: #423020; border-radius: 22px; line-height: 1.9; }
+  .owners .story h2, .detail .story h2 { font-size: clamp(22px, 4vw, 32px); margin-bottom: 14px; }
+  .owners .story p, .detail .story p { font-size: clamp(17px, 2.5vw, 21px); }
+  .owners .story .frame, .detail .story .frame { width: 100%; margin: 0 0 22px; }
+  .owners .story .frame img, .detail .story .frame img { width: 100%; border-radius: 16px; }
 </style>
 </head>
 <body>
@@ -207,6 +207,7 @@ dialog img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: conta
 <script src="gallery-data.js"></script>
 <script src="house-homes.js"></script>
 <script src="owners-stories.js"></script>
+<script src="monster-stories.js"></script>
 <script>
 "use strict";
 
@@ -344,7 +345,9 @@ function monsterHome(monster) {
 
 function renderMonster(monster, art) {
   currentMonster = monster;
-  currentArt = art;
+  const story = MONSTER_STORIES[monster.id];
+  // A recorded story replaces the older portrait narration once it exists.
+  currentArt = { ...art, voice: story?.voice || art.voice };
   const drawings = art.drawings.map((source, index) => figure(source, index ? "ציור מקורי נוסף" : "הציור המקורי של נור"));
   if (art.coloring) drawings.push(figure(art.coloring, "דף צביעה", true));
 
@@ -361,9 +364,14 @@ function renderMonster(monster, art) {
         </dd>
         <dt>הפעילות הסודית</dt><dd>${escape(monster.hobby)}</dd>
       </dl>
-      ${art.voice ? `<button type="button" class="action primary" data-voice aria-pressed="false">
-        ${icon("voice")}<span>ספרי לי</span></button>` : ""}
+      ${currentArt.voice ? `<button type="button" class="action primary" data-voice aria-pressed="false">
+        ${icon("voice")}<span>${story?.voice ? "להאזנה לסיפור" : "ספרי לי"}</span></button>` : ""}
     </div></div>
+    ${story ? `<article class="story" aria-labelledby="story-${monster.id}">
+      <h2 id="story-${monster.id}">${escape(story.title)}</h2>
+      ${story.illustration ? imageButton(story.illustration, story.title) : ""}
+      <p>${escape(story.text)}</p>
+    </article>` : ""}
     ${drawings.length ? `<section><h2>ציורים</h2><div class="art">${drawings.join("")}</div></section>` : ""}
     ${art.clips.length ? `<section><h2>סרטונים</h2>${clipsMarkup(art.clips)}</section>` : ""}
     </article>`;

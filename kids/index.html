@@ -14,7 +14,7 @@
 <div id="app">
 
   <section id="gate" class="screen">
-    <img class="gate-art" src="assets/gate.webp" alt="אמיל ונור ליד השלט של הבית שלהם">
+    <img class="gate-art" src="assets/gate.webp" alt="אמיל ונור שוכבים על השטיח ומפלצות קטנות יוצאות ממחברת הציורים">
     <div class="gate-stars" aria-hidden="true"></div>
     <button id="gateGo" class="big-go" aria-label="להיכנס לבית">
       <svg viewBox="0 0 48 48"><use href="#i-door"/></svg>
@@ -43,6 +43,7 @@
       <div id="roomTitle" class="room-title" hidden></div>
     </div>
     <nav class="activities" aria-label="משחקים">
+      <button class="act act-story" data-go="story" aria-label="הסיפור של אמיל ונור"><img src="../media/people/emil-and-nur.webp" alt=""></button>
       <button class="act" data-go="party" style="--c:#ff7eb6" aria-label="מסיבת ריקודים"><svg viewBox="0 0 48 48"><use href="#i-disco"/></svg></button>
       <button class="act" data-go="color" style="--c:#7ad7c6" aria-label="צביעה"><svg viewBox="0 0 48 48"><use href="#i-brush"/></svg></button>
       <button class="act" data-go="whois" style="--c:#ffd36b" aria-label="מי זה?"><svg viewBox="0 0 48 48"><use href="#i-ear"/></svg></button>
@@ -52,6 +53,17 @@
     <div id="rotateHint" class="rotate-hint" hidden aria-hidden="true">
       <svg viewBox="0 0 48 48"><use href="#i-rotate"/></svg>
     </div>
+  </section>
+
+  <section id="storyScreen" class="screen paper-screen">
+    <article class="story-page">
+      <img id="storyArt" class="story-art" alt="">
+      <div class="story-body">
+        <h1 id="storyTitle"></h1>
+        <p id="storyText"></p>
+        <button class="round-btn" id="storyPlay" aria-label="להאזנה לסיפור"><svg viewBox="0 0 48 48"><use href="#i-sound"/></svg></button>
+      </div>
+    </article>
   </section>
 
   <section id="albumScreen" class="screen paper-screen">
@@ -118,7 +130,11 @@
       <img id="encSticker" class="enc-sticker" alt="">
       <div class="enc-side">
         <h1 id="encName" class="enc-name"></h1>
-        <button id="encDrawing" class="polaroid" aria-label="הציור של נור"><img alt=""><span>נור צייר</span></button>
+        <div class="enc-story">
+          <img id="encStoryArt" class="enc-story-art" alt="">
+          <button id="encDrawing" class="polaroid" aria-label="הציור של נור"><img alt=""><span>נור צייר</span></button>
+          <p id="encStoryText" class="enc-story-text"></p>
+        </div>
       </div>
       <div class="enc-buttons">
         <button class="round-btn" id="encVoice" aria-label="לשמוע שוב"><svg viewBox="0 0 48 48"><use href="#i-sound"/></svg></button>
@@ -200,6 +216,8 @@
   </defs>
 </svg>
 
+<script src="../owners-stories.js"></script>
+<script src="../monster-stories.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
