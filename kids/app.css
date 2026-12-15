@@ -57,6 +57,31 @@ svg { display: block; }
 .round-btn.star { background: var(--lamp); animation: nudge 1.4s ease-in-out infinite; }
 @keyframes nudge { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.1) rotate(-8deg); } }
 
+/* ---------- picture scenes (outside and living room) ---------- */
+/* The picture covers the screen like a background, and the tap spots stay glued to it. */
+.scene-wrap { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+#livingScreen .scene-wrap { bottom: calc(var(--bar) + var(--safe-b)); }
+.scene { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; translate: -50% -50%; }
+.scene > img { display: block; width: 100%; height: 100%; }
+.spot-btn {
+  position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--w) * 1%); height: calc(var(--h) * 1%);
+  padding: 0; border: 0; border-radius: 18px; background: transparent; cursor: pointer;
+}
+.spot-btn::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: 0 0 0 3px #fff3c4cc, 0 0 28px 6px #ffd36b; opacity: 0;
+  animation: spot-glow 4.2s ease-in-out infinite; animation-delay: var(--d, 0s);
+}
+.spot-btn:hover::after, .spot-btn:focus-visible::after { animation: none; opacity: 1; }
+.spot-btn:active { transform: scale(.97); }
+@keyframes spot-glow { 0%, 70%, 100% { opacity: 0; } 82% { opacity: .9; } }
+.door-spot::after { animation-duration: 2.2s; }
+/* On a tall phone the wide pictures scroll sideways instead of losing their doors and the sign. */
+@media (max-aspect-ratio: 1/1) {
+  .scene-wrap { overflow-x: auto; direction: ltr; }
+  .scene { left: 0; top: 50%; translate: 0 -50%; width: calc(100cqh * 16 / 9); }
+}
+
 /* ---------- gate ---------- */
 #gate { background: #3a2614; }
 .gate-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }

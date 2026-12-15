@@ -15,11 +15,13 @@
 <div id="app">
 
   <section id="gate" class="screen">
-    <img class="gate-art" src="kids/assets/gate.webp" alt="אמיל ונור שוכבים על השטיח ומפלצות קטנות יוצאות ממחברת הציורים">
+    <div class="scene-wrap">
+      <div class="scene">
+        <img src="kids/assets/outside.webp" alt="הבית הקסום של אמיל ונור, עם גינה, שלט עץ ומפלצות קטנות שמציצות מהחלונות">
+        <button id="gateGo" class="spot-btn door-spot" style="--x:46;--y:55;--w:10;--h:24" aria-label="להיכנס לבית"></button>
+      </div>
+    </div>
     <div class="gate-stars" aria-hidden="true"></div>
-    <button id="gateGo" class="big-go" aria-label="להיכנס לבית">
-      <svg viewBox="0 0 48 48"><use href="#i-door"/></svg>
-    </button>
     <div id="chooser" class="chooser" hidden>
       <button class="kid-pick" data-g="boy" aria-label="ילד">
         <svg viewBox="0 0 120 120"><use href="#kid-boy"/></svg>
@@ -27,6 +29,20 @@
       <button class="kid-pick" data-g="girl" aria-label="ילדה">
         <svg viewBox="0 0 120 120"><use href="#kid-girl"/></svg>
       </button>
+    </div>
+  </section>
+
+  <section id="livingScreen" class="screen">
+    <div class="scene-wrap">
+      <div class="scene">
+        <img src="kids/assets/living.webp" alt="הסלון של הבית: פינת ציור, מחשב, שלוש דלתות ומדף ספרים">
+        <button class="spot-btn" data-go="color" style="--x:3;--y:47;--w:14;--h:43;--d:0s" aria-label="פינת הציור"></button>
+        <a class="spot-btn" href="house.html" style="--x:17;--y:44;--w:15;--h:26;--d:.6s" aria-label="אמיל ונור מבקרים מפלצות"></a>
+        <button class="spot-btn" data-go="party" style="--x:35;--y:27;--w:11.5;--h:43;--d:1.2s" aria-label="חדר המסיבות"></button>
+        <button class="spot-btn" data-go="house" style="--x:48.5;--y:27;--w:12;--h:43;--d:1.8s" aria-label="משחק הפנס"></button>
+        <button class="spot-btn" data-go="stories" style="--x:62.5;--y:27;--w:12;--h:43;--d:2.4s" aria-label="חדר הסיפורים"></button>
+        <a class="spot-btn" href="collection.html#collection" style="--x:85;--y:44;--w:11;--h:27;--d:3s" aria-label="ספר המפלצות"></a>
+      </div>
     </div>
   </section>
 
@@ -128,7 +144,7 @@
   </section>
 
   <nav id="bar" class="bar" hidden>
-    <button class="bar-btn" data-go="house" aria-label="חזרה לבית"><svg viewBox="0 0 48 48"><use href="#i-home"/></svg></button>
+    <button class="bar-btn" data-go="living" aria-label="חזרה לסלון"><svg viewBox="0 0 48 48"><use href="#i-home"/></svg></button>
     <button class="bar-btn" data-go="album" id="albumBtn" aria-label="אלבום המדבקות"><svg viewBox="0 0 48 48"><use href="#i-book"/></svg><span id="albumBadge" class="badge"></span></button>
     <button class="bar-btn" id="restartBtn" aria-label="מתחילים חיפוש חדש"><svg viewBox="0 0 48 48"><use href="#i-restart"/></svg></button>
     <button class="bar-btn" id="muteBtn" aria-label="השתקה" aria-pressed="false"><svg viewBox="0 0 48 48"><use href="#i-sound"/></svg></button>
