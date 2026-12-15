@@ -84,6 +84,19 @@ svg { display: block; }
 
 /* ---------- gate ---------- */
 #gate { background: #3a2614; }
+#peekers { position: absolute; inset: 0; pointer-events: none; }
+.peek { position: absolute; overflow: hidden; }
+.peek img { position: absolute; left: 0; bottom: 0; width: 100%; transform-origin: 50% 100%; translate: 0 110%; }
+@keyframes peek-wave {
+  0% { translate: 0 110%; } 14% { translate: 0 6%; rotate: 0deg; }
+  24% { rotate: -11deg; } 34% { rotate: 11deg; } 44% { rotate: -11deg; } 54% { rotate: 11deg; } 64% { rotate: 0deg; }
+  84% { translate: 0 6%; } 100% { translate: 0 110%; }
+}
+@keyframes peek-shy { 0% { translate: 0 110%; } 22% { translate: 0 48%; } 72% { translate: 0 48%; } 100% { translate: 0 110%; } }
+@keyframes peek-pop {
+  0% { translate: 0 110%; } 12% { translate: 0 -4%; } 18% { translate: 0 4%; scale: 1 1; }
+  34% { scale: -1 1; } 52% { scale: 1 1; } 82% { translate: 0 4%; } 100% { translate: 0 110%; }
+}
 .gate-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
 .big-go {
   position: absolute; left: 50%; bottom: calc(28px + var(--safe-b));

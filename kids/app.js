@@ -162,9 +162,42 @@ function centreScene(screen) {
   const wrap = $(screen + " .scene-wrap");
   requestAnimationFrame(() => { wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2; });
 }
+// Monsters take turns peeking out of windows, the chimney, the bushes and over the fence.
+// Each spot is the opening they rise from: its bottom edge is the sill, roof or bush they hide behind.
+const PEEK_SPOTS = [
+  { x: 48.7, y: 33, w: 4.3, h: 10.6 }, { x: 32, y: 57.1, w: 4.8, h: 10.4 }, { x: 64.7, y: 57.1, w: 4.9, h: 10.4 },
+  { x: 35.8, y: 0, w: 3.6, h: 7.9 }, { x: 66, y: 2.4, w: 5, h: 8.8 }, { x: 15, y: 32, w: 5, h: 10.6 },
+  { x: 41.5, y: 63, w: 4.5, h: 9.2 }, { x: 60.5, y: 63, w: 5, h: 9.2 }, { x: 34.5, y: 73, w: 5.5, h: 9.7 },
+  { x: 75, y: 73.5, w: 5.5, h: 9.8 }, { x: 8, y: 88, w: 5, h: 12 }, { x: 83.4, y: 31, w: 4.6, h: 8.7 },
+];
+const PEEK_MOVES = [["wave", 3400], ["shy", 2100], ["pop", 2800]];
+let peekTimer = 0;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function peekLoop() {
+  clearTimeout(peekTimer);
+  if (current !== "gate" || reducedMotion.matches) return;
+  const box = $("#peekers");
+  const busy = new Set([...box.children].map(p => +p.dataset.spot));
+  const shown = new Set([...box.children].map(p => +p.dataset.id));
+  const free = PEEK_SPOTS.map((_, i) => i).filter(i => !busy.has(i));
+  if (box.childElementCount < 3 && free.length) {
+    const spot = pick(free), s = PEEK_SPOTS[spot];
+    const m = pick(MONSTERS.filter(m => !shown.has(m.id)));
+    const [move, ms] = pick(PEEK_MOVES);
+    const p = document.createElement("div");
+    p.className = "peek";
+    p.dataset.spot = spot; p.dataset.id = m.id;
+    p.style.cssText = `left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%`;
+    p.innerHTML = `<img src="${asset(m.id, "sticker.webp")}" alt="" style="animation:peek-${move} ${ms}ms ease-in-out both">`;
+    setTimeout(() => p.remove(), ms + 100);
+    box.append(p);
+  }
+  peekTimer = setTimeout(peekLoop, 700 + Math.random() * 1300);
+}
 function showGate() {
   Sound.setMusic(null);
   centreScene("#gate");
+  peekLoop();
   $("#gateGo").hidden = false;
   $("#chooser").hidden = true;
 }
