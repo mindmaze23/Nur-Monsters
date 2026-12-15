@@ -44,7 +44,7 @@
       <div id="roomTitle" class="room-title" hidden></div>
     </div>
     <nav class="activities" aria-label="משחקים">
-      <button class="act act-story" data-go="story" aria-label="הסיפור של אמיל ונור"><img src="media/people/emil-and-nur.webp" alt=""></button>
+      <button class="act act-story" data-go="stories" aria-label="חדר הסיפורים"><img src="media/people/emil-and-nur.webp" alt=""></button>
       <button class="act" data-go="party" style="--c:#ff7eb6" aria-label="מסיבת ריקודים"><svg viewBox="0 0 48 48"><use href="#i-disco"/></svg></button>
       <button class="act" data-go="color" style="--c:#7ad7c6" aria-label="צביעה"><svg viewBox="0 0 48 48"><use href="#i-brush"/></svg></button>
       <button class="act" data-go="whois" style="--c:#ffd36b" aria-label="מי זה?"><svg viewBox="0 0 48 48"><use href="#i-ear"/></svg></button>
@@ -63,9 +63,17 @@
       <div class="story-body">
         <h1 id="storyTitle"></h1>
         <p id="storyText"></p>
-        <button class="round-btn" id="storyPlay" aria-label="להאזנה לסיפור"><svg viewBox="0 0 48 48"><use href="#i-sound"/></svg></button>
+        <div class="story-actions">
+          <button class="round-btn" id="storyPlay" aria-label="להאזנה לסיפור"><svg viewBox="0 0 48 48"><use href="#i-sound"/></svg></button>
+          <button class="round-btn" data-go="stories" aria-label="לכל הסיפורים"><svg viewBox="0 0 48 48"><use href="#i-grid"/></svg></button>
+        </div>
       </div>
     </article>
+  </section>
+
+  <section id="storiesScreen" class="screen paper-screen">
+    <h1 class="shelf-title">חדר הסיפורים</h1>
+    <div id="storyShelf" class="story-shelf"></div>
   </section>
 
   <section id="albumScreen" class="screen paper-screen">

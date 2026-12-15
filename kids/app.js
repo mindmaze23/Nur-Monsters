@@ -137,7 +137,7 @@ function updateBadge(bump) {
 
 /* ---------------- routing ---------------- */
 let current = null;
-const screens = { gate: "#gate", house: "#houseScreen", room: "#houseScreen", story: "#storyScreen", album: "#albumScreen", party: "#partyScreen", color: "#colorScreen", whois: "#whoisScreen", draw: "#drawScreen" };
+const screens = { gate: "#gate", house: "#houseScreen", room: "#houseScreen", story: "#storyScreen", stories: "#storiesScreen", album: "#albumScreen", party: "#partyScreen", color: "#colorScreen", whois: "#whoisScreen", draw: "#drawScreen" };
 function go(route) { location.hash = route ? "#/" + route : ""; }
 function route() {
   const [name = "", arg] = location.hash.replace(/^#\/?/, "").split("/");
@@ -150,11 +150,11 @@ function route() {
   for (const s of $$(".screen")) s.classList.toggle("active", s.matches(screens[view]));
   $("#bar").hidden = view === "gate";
   $("#restartBtn").hidden = !["house", "room"].includes(view);
-  for (const b of $$(".bar-btn[data-go]")) b.classList.toggle("here", b.dataset.go === view || (["room", "story"].includes(view) && b.dataset.go === "house"));
+  for (const b of $$(".bar-btn[data-go]")) b.classList.toggle("here", b.dataset.go === view || (["room", "story", "stories"].includes(view) && b.dataset.go === "house"));
   const prev = current;
   current = view;
   if (prev === "party" && view !== "party") stopParty();
-  ({ gate: showGate, house: showHouse, room: () => showRoom(arg), story: () => showStory(arg), album: showAlbum, party: showParty, color: () => showColor(arg), whois: showWhois, draw: showDraw })[view]();
+  ({ gate: showGate, house: showHouse, room: () => showRoom(arg), story: () => showStory(arg), stories: showStories, album: showAlbum, party: showParty, color: () => showColor(arg), whois: showWhois, draw: showDraw })[view]();
 }
 
 /* ---------------- gate ---------------- */
@@ -523,21 +523,46 @@ function closeOverlays() {
   $("#parents").hidden = true;
 }
 
-/* ---------------- Emil and Nur's stories ---------------- */
-let storyIndex = OWNER_STORIES.length - 1;
+/* ---------------- story room ---------------- */
+// Emil and Nur's stories come first, then one story per monster. Keys: "o<index>" and "m<monster id>".
+function storyByKey(key) {
+  const owner = /^o?(\d+)$/.exec(key || "");
+  if (owner && !key.startsWith("m")) {
+    const s = OWNER_STORIES[+owner[1]];
+    return s && { ...s, alt: s.illustrationAlt };
+  }
+  const id = +(key || "").slice(1), s = MONSTER_STORIES[id];
+  return s && { ...s, alt: s.title };
+}
+const storyKeys = () => [...OWNER_STORIES.map((_, i) => "o" + i), ...MONSTERS.filter(m => MONSTER_STORIES[m.id]).map(m => "m" + m.id)];
+function showStories() {
+  Sound.setMusic("night");
+  const shelf = $("#storyShelf");
+  if (shelf.childElementCount) return;
+  for (const key of storyKeys()) {
+    const s = storyByKey(key);
+    const b = document.createElement("button");
+    b.className = "story-card" + (key.startsWith("o") ? " owners" : "");
+    b.innerHTML = `<img src="${s.illustration}" alt="" loading="lazy"><span></span>`;
+    b.querySelector("span").textContent = s.title;
+    b.addEventListener("click", () => { Sound.sfx("tap"); go("story/" + key); });
+    shelf.append(b);
+  }
+}
+let storyKey = "o" + (OWNER_STORIES.length - 1);
 function showStory(arg) {
   Sound.setMusic("night");
-  if (arg !== undefined && OWNER_STORIES[+arg]) storyIndex = +arg;
-  const story = OWNER_STORIES[storyIndex];
+  if (storyByKey(arg)) storyKey = arg;
+  const story = storyByKey(storyKey);
   $("#storyArt").src = story.illustration;
-  $("#storyArt").alt = story.illustrationAlt;
+  $("#storyArt").alt = story.alt;
   $("#storyTitle").textContent = story.title;
   $("#storyText").textContent = story.text;
   $("#storyPlay").hidden = !story.voice;
   if (story.voice) Sound.play(story.voice + AUDIO_V);
 }
 $("#storyPlay").addEventListener("click", () => {
-  const story = OWNER_STORIES[storyIndex];
+  const story = storyByKey(storyKey);
   if (story.voice) Sound.play(story.voice + AUDIO_V);
 });
 

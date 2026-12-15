@@ -485,6 +485,20 @@ html[dir="rtl"] .jar-fill { inset: 0 0 0 auto; }
 .story-body h1 { margin: 0; font-size: clamp(30px, 5vmin, 46px); line-height: 1.1; }
 .story-body p { margin: 0; font-family: "Varela Round", "Fredoka", sans-serif; font-size: clamp(19px, 2.6vmin, 24px); line-height: 1.85; }
 @media (max-aspect-ratio: 1/1) { .story-page { grid-template-columns: 1fr; } }
+.story-actions { display: flex; gap: 14px; }
+.shelf-title { margin: clamp(12px, 3vh, 28px) 0 0; text-align: center; font-size: clamp(30px, 5vmin, 46px); }
+.story-shelf {
+  max-width: 1200px; margin: 0 auto; padding: clamp(14px, 3vw, 32px) clamp(14px, 3vw, 32px) calc(var(--bar) + 40px);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: clamp(14px, 2.4vw, 26px);
+}
+.story-card {
+  display: grid; gap: 8px; padding: 8px 8px 12px; border: 0; border-radius: 20px; background: #fffaf0;
+  box-shadow: 0 8px 22px #6b4a2e33; color: var(--wood); font: inherit; font-size: 20px; cursor: pointer;
+  transition: transform .15s;
+}
+.story-card:active { transform: scale(.97); }
+.story-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; display: block; }
+.story-card.owners { background: #fff1c7; }
 
 /* ---------- story inside the monster card ---------- */
 .enc-side { max-width: min(46vw, 520px); }
