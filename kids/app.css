@@ -461,9 +461,10 @@ html[dir="rtl"] .jar-fill { inset: 0 0 0 auto; }
   :root { --bar: 78px; }
   .bar-btn { width: 58px; height: 58px; }
   .bar-btn svg { width: 32px; height: 32px; }
-  .act { width: 58px; height: 58px; }
-  .act svg { width: 32px; height: 32px; }
-  .activities { gap: 10px; }
+  .act { width: 50px; height: 50px; border-width: 2px; }
+  .act svg { width: 28px; height: 28px; }
+  /* Six buttons have to fit between the top of the screen and the bar. */
+  .activities { gap: 7px; top: calc((100% - var(--bar)) / 2); }
   .big-go { width: 100px; height: 100px; }
 }
 

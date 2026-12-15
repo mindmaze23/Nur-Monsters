@@ -149,6 +149,7 @@ function route() {
   stopHint();
   for (const s of $$(".screen")) s.classList.toggle("active", s.matches(screens[view]));
   $("#bar").hidden = view === "gate";
+  $("#restartBtn").hidden = !["house", "room"].includes(view);
   for (const b of $$(".bar-btn[data-go]")) b.classList.toggle("here", b.dataset.go === view || (["room", "story"].includes(view) && b.dataset.go === "house"));
   const prev = current;
   current = view;
@@ -935,6 +936,16 @@ $("#resetBtn").addEventListener("click", () => {
   if (!confirm("למחוק את כל המדבקות והציורים שנאספו במכשיר הזה?")) return;
   S.found = []; S.art = []; save();
   $("#parents").hidden = true;
+  updateBadge();
+  go("house");
+  route();
+});
+
+// A fresh hunt: the monsters hide again, while the child's drawings stay.
+$("#restartBtn").addEventListener("click", () => {
+  Sound.sfx("tap");
+  if (!S.found.length || !confirm("להתחיל חיפוש חדש? כל המפלצות יתחבאו שוב, והציורים נשמרים.")) return;
+  S.found = []; save();
   updateBadge();
   go("house");
   route();
