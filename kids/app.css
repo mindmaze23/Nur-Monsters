@@ -88,7 +88,11 @@ svg { display: block; }
 /* ---------- gate ---------- */
 #gate { background: #3a2614; }
 #peekers { position: absolute; inset: 0; pointer-events: none; }
-.peek { position: absolute; overflow: hidden; }
+/* Only the bottom edge hides the monster (the sill, roof or bush); waving arms may reach past the sides and top. */
+.peek { position: absolute; clip-path: inset(-300% -150% 0 -150%); }
+/* Inside a window the frame hides them on every side, and they are small enough to fit the glass. */
+.peek.win { clip-path: inset(0); }
+.peek.win img { width: 76%; left: 12%; }
 .peek img { position: absolute; left: 0; bottom: 0; width: 100%; transform-origin: 50% 100%; translate: 0 110%; }
 @keyframes peek-wave {
   0% { translate: 0 110%; } 14% { translate: 0 6%; rotate: 0deg; }

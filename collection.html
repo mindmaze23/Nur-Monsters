@@ -179,6 +179,44 @@ dialog img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: conta
   #print-page img { display: block; width: 100%; height: 227mm; object-fit: contain; }
 }
 
+  /* ---------- the Monster Book: four monsters a page, turned like a real book ---------- */
+  .album { text-align: center; }
+  .album h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1; letter-spacing: -.04em; margin-bottom: 18px; }
+  .book {
+    position: relative; margin: 0 auto; perspective: 2200px;
+    width: min(100%, 760px, calc((100dvh - 250px) * .92)); aspect-ratio: 10 / 11;
+  }
+  .album-page {
+    position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: clamp(8px, 2.4vw, 20px); padding: clamp(12px, 3vw, 28px) clamp(12px, 3vw, 28px) clamp(30px, 5vw, 44px);
+    background: linear-gradient(90deg, #f6e7c6 0%, #fff6df 6%, #fff6df 94%, #ead5a8 100%);
+    border-radius: 10px 22px 22px 10px; box-shadow: 0 18px 40px #0008, inset -8px 0 18px #b8935533;
+    transform-origin: right center; backface-visibility: hidden; transform-style: preserve-3d;
+  }
+  .album-page.turn-next { animation: turn-next .7s ease-in-out forwards; z-index: 2; }
+  .album-page.turn-prev { animation: turn-prev .7s ease-in-out forwards; z-index: 2; }
+  @keyframes turn-next { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+  @keyframes turn-prev { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+  .album-page::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(90deg, #0000 40%, #0003); opacity: 0;
+  }
+  .album-page.turn-next::after, .album-page.turn-prev::after { animation: page-shade .7s ease-in-out; }
+  @keyframes page-shade { 50% { opacity: 1; } }
+  .album-card {
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; text-decoration: none; color: #4a3322;
+    background: #fff; border-radius: 16px; padding: 8px 8px 6px; box-shadow: 0 4px 12px #6b4a2e33;
+    rotate: var(--tilt, 0deg); transition: rotate .2s, scale .2s;
+  }
+  .album-card:nth-child(1) { --tilt: -2deg; } .album-card:nth-child(2) { --tilt: 1.5deg; }
+  .album-card:nth-child(3) { --tilt: 2deg; } .album-card:nth-child(4) { --tilt: -1.5deg; }
+  .album-card:hover, .album-card:focus-visible { rotate: 0deg; scale: 1.04; }
+  .album-card img { width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: 10px; background: #f3ecdf; }
+  .album-card span { font-size: clamp(1rem, 2.8vw, 1.45rem); font-weight: 800; padding-top: 5px; }
+  .page-no { position: absolute; bottom: clamp(8px, 1.6vw, 14px); left: 0; right: 0; color: #a08463; font-weight: 700; }
+  .book-nav { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 18px; }
+  .book-nav .icon-only { width: 56px; height: 56px; font-size: 26px; }
+  .book-nav .icon-only:disabled { opacity: .3; cursor: default; }
   .event-feed { display: grid; gap: 22px; max-width: 810px; margin-inline: auto; }
   .event-post { background: #fff; border: 1px solid #e3deeb; border-radius: 20px; padding: clamp(14px, 3vw, 24px); }
   .event-post figure { margin-inline: 0; }
@@ -231,9 +269,7 @@ let currentArt;
 let narration;
 let playingButton;
 let loadingRoute = 0;
-let filterText = "";
-let filterGroup = 0;
-let deckScroll = 0;
+let albumPage = 0;
 let noticeTimeout;
 let viewedElement;
 
@@ -259,57 +295,62 @@ function imageButton(source, label, paper = false) {
     <span class="zoom-mark">${icon("zoom")}</span></button>`;
 }
 
-function nav(back = "#collection", label = "חזרה לאוסף") {
+function nav(back = "#collection", label = "חזרה לספר") {
   return `<nav aria-label="ניווט">${link(back, label, "back")}</nav>`;
 }
 
-function renderCover() {
-  app.innerHTML = `<section class="cover"><h1 tabindex="-1">המפלצות של נור</h1>
-    ${imageButton("media/people/cover-emil-nur.webp", "אמיל ונור ליד השלט של ביתם")}
-    ${link("#collection", "כניסה לאוסף", "play", true)}
-    ${link("index.html", "למשחק של נור", "zoom")}
-    <p class="cover-count">סדרה 01 · ${GALLERY.monsters.length} מפלצות</p></section>`;
+const PER_PAGE = 4;
+const pageCount = () => Math.ceil(GALLERY.monsters.length / PER_PAGE);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function pageMarkup(page) {
+  const monsters = GALLERY.monsters.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+  return `<div class="album-page">${monsters.map(monster => `<a class="album-card" href="#monster-${number(monster.id)}">
+      <img src="${escape(monster.thumb)}" alt="" decoding="async"><span>${escape(monster.name)}</span></a>`).join("")}
+    <span class="page-no">${page + 1}</span></div>`;
 }
-
-function renderGrid() {
-  const query = filterText.trim().toLocaleLowerCase("he");
-  const filtered = GALLERY.monsters.filter(monster => {
-    const values = [monster.name, MONSTER_TYPES[monster.id - 1], monsterHome(monster), monster.hobby, monster.appearance, ...monster.traits];
-    return (!filterGroup || filterGroup === monster.group) &&
-      (!query || values.join(" ").toLocaleLowerCase("he").includes(query));
+function renderAlbum() {
+  app.innerHTML = `<section class="album">${nav("index.html#/living", "חזרה לבית")}
+    <h1 tabindex="-1">ספר המפלצות</h1>
+    <div class="book">${pageMarkup(albumPage)}</div>
+    <div class="book-nav">
+      <button type="button" class="icon-only" data-turn="-1" aria-label="לעמוד הקודם">→</button>
+      <button type="button" class="icon-only" data-turn="1" aria-label="לעמוד הבא">←</button>
+    </div></section>`;
+  updateTurnButtons();
+  const book = app.querySelector(".book");
+  // A swipe turns the page too: like a Hebrew book, pulling the page to the right goes forward.
+  let start = null;
+  book.addEventListener("pointerdown", event => { start = event.clientX; });
+  book.addEventListener("pointerup", event => {
+    if (start === null) return;
+    const dx = event.clientX - start;
+    start = null;
+    if (Math.abs(dx) > 50) turnPage(dx > 0 ? 1 : -1);
   });
-  app.querySelector(".count").textContent =
-    filtered.length ? `${filtered.length} מתוך ${GALLERY.monsters.length} מפלצות` : "לא נמצאו מפלצות";
-  app.querySelector(".gallery").innerHTML = filtered.map(monster => `<li>
-    <a class="monster-card" href="#monster-${number(monster.id)}">
-      <img src="${escape(monster.thumb)}" alt="" loading="lazy" decoding="async">
-      <span>${escape(monster.name)}</span></a></li>`).join("");
 }
-
-function renderCollection() {
-  app.innerHTML = `<section class="collection"><nav aria-label="ניווט">
-    ${link("#cover", "לעטיפה", "back")}
-    ${GALLERY.hasExtras ? link("#events", "אירועי מפלצות", "video") : ""}
-    ${link("#owners", "אמיל ונור", "play")}
-    ${link("house.html", "הבית של נור", "zoom")}
-    ${link("cards.html", "קלפי אספנות והדפסה", "print")}
-    </nav><h1 tabindex="-1">המפלצות של נור</h1>
-    <div class="filters">
-      <input type="search" id="monster-search" aria-label="חיפוש מפלצת" placeholder="חיפוש מפלצת">
-      <select id="monster-group" aria-label="סינון לפי קבוצה">
-        <option value="0">כל הקבוצות</option>
-        ${[1, 2, 3, 4, 5].map(group => `<option value="${group}">קבוצה ${group}</option>`).join("")}
-      </select>
-    </div>
-    <p class="count" aria-live="polite"></p><ul class="gallery"></ul></section>`;
-  const search = app.querySelector("#monster-search");
-  const group = app.querySelector("#monster-group");
-  search.value = filterText;
-  group.value = filterGroup;
-  search.addEventListener("input", () => { filterText = search.value; renderGrid(); });
-  group.addEventListener("change", () => { filterGroup = Number(group.value); renderGrid(); });
-  renderGrid();
+function updateTurnButtons() {
+  app.querySelector('[data-turn="-1"]').disabled = albumPage === 0;
+  app.querySelector('[data-turn="1"]').disabled = albumPage === pageCount() - 1;
 }
+let turning = false;
+function turnPage(direction) {
+  const next = albumPage + direction;
+  if (turning || next < 0 || next >= pageCount()) return;
+  turning = true;
+  const book = app.querySelector(".book"), current = book.querySelector(".album-page");
+  book.insertAdjacentHTML(direction > 0 ? "afterbegin" : "beforeend", pageMarkup(next));
+  const incoming = direction > 0 ? book.firstElementChild : book.lastElementChild;
+  // Forward, the old page swings away over the new one; back, the earlier page swings back down on top.
+  (direction > 0 ? current : incoming).classList.add(direction > 0 ? "turn-next" : "turn-prev");
+  albumPage = next;
+  updateTurnButtons();
+  setTimeout(() => { current.remove(); incoming.className = "album-page"; turning = false; }, reducedMotion.matches ? 0 : 700);
+}
+addEventListener("keydown", event => {
+  if (!app.querySelector(".book")) return;
+  if (event.key === "ArrowLeft") turnPage(1);
+  if (event.key === "ArrowRight") turnPage(-1);
+});
 
 function getPack(path) {
   if (!packs.has(path)) {
@@ -378,41 +419,6 @@ function renderMonster(monster, art) {
     </article>`;
 }
 
-function renderOwners() {
-  const story = OWNER_STORIES[0];
-  currentArt = { voice: story.voice };
-  app.innerHTML = `<section class="owners">${nav()}<h1 tabindex="-1">אמיל ונור</h1>
-    <p class="intro">אמיל בן 11 ונור בן 5 הם שני אחים שחולקים בית עם מפלצות קטנות.</p>
-    <figure>${imageButton("media/people/emil-and-nur.webp", "אמיל ונור באיור, עם מחברת הציורים של נור")}</figure>
-    <article class="story" aria-labelledby="story-${escape(story.id)}">
-      <h2 id="story-${escape(story.id)}">${escape(story.title)}</h2>
-      ${imageButton(story.illustration, story.illustrationAlt)}
-      <p>${escape(story.text)}</p>
-      ${story.voice ? `<button type="button" class="action primary" data-voice aria-pressed="false">${icon("voice")}<span>להאזנה לסיפור</span></button>` : ""}
-    </article>
-    ${link("house.html", "להיכנס לבית של נור", "zoom", true)}
-    </section>`;
-}
-
-async function renderEvents(request) {
-  app.innerHTML = `<section class="extras">${nav()}<h1 tabindex="-1">אירועי מפלצות</h1>
-    <p class="loading" role="status">טוען את האלבום…</p></section>`;
-  const data = await getPack("media/art/extras.json");
-  if (request !== loadingRoute) return;
-
-  const events = [{
-    title: "התמונה המשפחתית",
-    photo: "media/events/family-portrait.jpg",
-    clips: data.group
-  }];
-  app.querySelector(".loading").outerHTML = `<div class="event-feed">
-    ${events.map(event => `<article class="event-post"><h2>${escape(event.title)}</h2>
-      ${event.photo ? figure(event.photo, "התמונה הקבוצתית של 45 המפלצות") : ""}
-      ${clipsMarkup(event.clips)}</article>`).join("")}
-    <section><h2>עוד מהארכיון</h2>${clipsMarkup(data.extras)}</section>
-    </div>`;
-}
-
 function stopNarration() {
   if (narration) { narration.pause(); narration = undefined; }
   if (playingButton) {
@@ -459,11 +465,10 @@ async function printColoring() {
 }
 
 app.addEventListener("click", event => {
+  const turn = event.target.closest("[data-turn]");
+  if (turn) { turnPage(Number(turn.dataset.turn)); return; }
   const button = event.target.closest("[data-zoom], [data-voice], [data-print]");
-  if (!button) {
-    if (event.target.closest(".monster-card")) deckScroll = window.scrollY;
-    return;
-  }
+  if (!button) return;
   if (button.hasAttribute("data-zoom")) {
     const image = button.querySelector("img");
     zoomImage.src = image.src;
@@ -501,24 +506,19 @@ async function route() {
       const pack = await getPack(`media/art/${number(Math.ceil(monster.id / 3))}.json`);
       if (request !== loadingRoute) return;
       renderMonster(monster, pack[monster.id]);
-    } else if (hash === "#collection") {
-      renderCollection();
-    } else if (hash === "#owners") {
-      renderOwners();
-    } else if ((hash === "#events" || hash === "#clips") && GALLERY.hasExtras) {
-      await renderEvents(request);
-      if (request !== loadingRoute) return;
+      // Going back from a monster opens the book on that monster's page.
+      albumPage = Math.floor(GALLERY.monsters.indexOf(monster) / PER_PAGE);
     } else {
-      renderCover();
+      renderAlbum();
     }
   } catch {
     if (request !== loadingRoute) return;
     app.innerHTML = `${nav()}<p role="alert">הדף לא נטען. אפשר לחזור לאוסף או לרענן את העמוד.</p>`;
   }
   const pageTitle = app.querySelector("h1")?.textContent;
-  document.title = pageTitle && pageTitle !== "המפלצות של נור" ? `${pageTitle} | המפלצות של נור` : "המפלצות של נור";
+  document.title = pageTitle && pageTitle !== "ספר המפלצות" ? `${pageTitle} | ספר המפלצות` : "ספר המפלצות";
   app.querySelector("h1")?.focus({ preventScroll: true });
-  window.scrollTo(0, hash === "#collection" ? deckScroll : 0);
+  window.scrollTo(0, 0);
 }
 
 window.addEventListener("hashchange", () => { void route(); });
