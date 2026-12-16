@@ -1,0 +1,52 @@
+:root {
+  --paper: #fff6e3; --wood: #6b4a2e; --lamp: #ffd36b;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #f3e9d2; color: var(--wood); font-family: "Fredoka", "Varela Round", system-ui, sans-serif; }
+button { font: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+#stage { position: fixed; inset: 0; }
+#view { display: block; width: 100%; height: 100%; touch-action: none; }
+
+.hud-btn {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--paper); color: var(--wood); border: 3px solid var(--wood);
+  box-shadow: 0 5px 0 var(--wood), 0 8px 16px #0004; text-decoration: none;
+  transition: transform .12s;
+}
+.hud-btn:active { transform: translateY(4px); }
+.hud-btn svg { width: 34px; height: 34px; }
+.home { position: absolute; top: calc(14px + var(--safe-t)); right: 14px; }
+.swap { position: absolute; bottom: calc(18px + var(--safe-b)); right: 14px; overflow: hidden; padding: 0; }
+.swap img { height: 56px; margin-top: 14px; }
+.counter {
+  position: absolute; top: calc(18px + var(--safe-t)); left: 14px; padding: 8px 16px 8px 14px; border-radius: 30px;
+  background: var(--paper); border: 3px solid var(--wood); box-shadow: 0 5px 0 var(--wood);
+  font-size: 24px; font-weight: 700; display: flex; gap: 8px; align-items: center; direction: ltr;
+}
+.counter .star { color: #f4a93a; font-size: 28px; }
+.counter.bump { animation: bump .5s; }
+@keyframes bump { 40% { transform: scale(1.25); } }
+
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: #2a1c3d99; }
+#load { background: #f3e9d2; font-size: 26px; }
+
+.pick-card { text-align: center; background: var(--paper); border-radius: 30px; padding: clamp(18px, 4vw, 34px); border: 4px solid var(--wood); box-shadow: 0 10px 0 var(--wood); }
+.pick-card h1 { margin: 0 0 16px; font-size: clamp(26px, 5vmin, 40px); }
+.pick-row { display: flex; gap: clamp(18px, 6vw, 60px); justify-content: center; }
+.hero { display: grid; justify-items: center; gap: 6px; background: none; border: 0; color: var(--wood); font-size: 28px; font-weight: 700; }
+.hero img { height: clamp(150px, 34vmin, 260px); filter: drop-shadow(0 8px 10px #0003); transition: transform .2s; }
+.hero:hover img, .hero:focus-visible img { transform: translateY(-8px) rotate(-3deg); }
+
+.visit-card {
+  width: min(960px, 100%); max-height: 100%; overflow: auto; background: var(--paper); border-radius: 28px; border: 4px solid var(--wood);
+  box-shadow: 0 10px 0 var(--wood); display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; padding: 18px; align-items: center;
+  animation: pop-in .45s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+@keyframes pop-in { from { transform: scale(.6); opacity: 0; } }
+#cardArt { width: 100%; border-radius: 18px; display: block; }
+.visit-body h2 { margin: 0 0 8px; font-size: clamp(28px, 4.6vmin, 42px); }
+.visit-body p { margin: 0 0 16px; font-family: "Varela Round", "Fredoka", sans-serif; font-size: clamp(17px, 2.3vmin, 21px); line-height: 1.8; }
+.visit-actions { display: flex; gap: 14px; }
+@media (max-aspect-ratio: 1/1) { .visit-card { grid-template-columns: 1fr; } }
