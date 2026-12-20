@@ -35,15 +35,29 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
 .big:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--wood); }
 .big.main { background: var(--lamp); }
 .big svg { width: 30px; height: 30px; }
-.pick { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; }
-.pick button { border: 2px solid #ffffff55; background: #0003; color: #fff; border-radius: 20px; padding: 6px 12px; font-size: 15px; }
-.pick button[aria-pressed="true"] { background: var(--lamp); color: var(--wood); border-color: var(--lamp); }
 #arStage { position: fixed; inset: 0; background: #000; }
 #arStage .hint {
   position: absolute; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); translate: -50% 0; z-index: 5;
   background: #0008; padding: 10px 18px; border-radius: 24px; font-size: 20px; white-space: nowrap;
 }
-#arClose { position: absolute; right: 14px; bottom: calc(20px + var(--safe-b)); z-index: 5; }
+.ar-bar {
+  position: absolute; left: 0; right: 0; bottom: calc(20px + var(--safe-b)); z-index: 5;
+  display: flex; justify-content: center; align-items: center; gap: 18px;
+}
+.shot {
+  width: 74px; height: 74px; border-radius: 50%; border: 5px solid #fff; background: #ffffff33; color: #fff;
+  display: grid; place-items: center; box-shadow: 0 4px 14px #0006;
+}
+.shot svg { width: 34px; height: 34px; }
+#recBtn .dot { width: 30px; height: 30px; border-radius: 50%; background: #ff4b4b; transition: border-radius .2s, scale .2s; }
+#recBtn.on .dot { border-radius: 6px; scale: .8; }
+#recTime {
+  position: absolute; left: 50%; top: calc(70px + env(safe-area-inset-top, 0px)); translate: -50% 0; z-index: 5;
+  background: #ff4b4b; padding: 4px 14px; border-radius: 16px; font-size: 18px; direction: ltr;
+}
+#flash { position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none; }
+#flash.go { animation: flash .35s ease-out; }
+@keyframes flash { from { opacity: .9; } to { opacity: 0; } }
 #missing { display: grid; place-items: center; height: 100%; text-align: center; padding: 24px; font-size: 24px; }
 </style>
 </head>
@@ -59,16 +73,17 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
     <button class="big" id="onCard"><svg viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="34" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M17 30h14M17 22h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>על המדבקה</button>
     <button class="big" id="onFloor"><svg viewBox="0 0 48 48"><path d="M6 38 24 30l18 8-18 6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="16" r="8" fill="currentColor"/></svg>על הרצפה</button>
   </div>
-  <!-- Pilot only: compare the two 3D engines on the same monster. -->
-  <div class="pick" aria-label="איזה מודל">
-    <button data-model="tripo" aria-pressed="true">מודל א</button>
-    <button data-model="trellis" aria-pressed="false">מודל ב</button>
-  </div>
 </main>
 
 <div id="arStage" hidden>
   <div class="hint" id="arHint">מכוונים את הטלפון אל המדבקה</div>
-  <button class="big" id="arClose">חזרה</button>
+  <div id="recTime" hidden>0:00</div>
+  <div class="ar-bar">
+    <button class="big" id="arClose">חזרה</button>
+    <button class="shot" id="photoBtn" aria-label="לצלם תמונה"><svg viewBox="0 0 48 48"><path d="M8 16h8l3-5h10l3 5h8v22H8Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="26" r="7" fill="none" stroke="currentColor" stroke-width="4"/></svg></button>
+    <button class="shot" id="recBtn" aria-label="לצלם וידאו"><span class="dot"></span></button>
+  </div>
+  <div id="flash"></div>
 </div>
 
 <script src="kids/data.js"></script>
@@ -85,13 +100,12 @@ if (!monster || !READY.includes(id)) {
   throw new Error("no AR monster for " + location.hash);
 }
 
-const files = { voice: `media/ar/${id}.mp3`, mind: `media/ar/card-${id}.mind`, model: engine => `media/ar/${id}-${engine}.glb` };
-let engine = "tripo";
+const files = { voice: `media/ar/${id}.mp3`, mind: `media/ar/card-${id}.mind`, model: `media/ar/${id}.glb` };
 const mv = $("#mv");
 $("#name").textContent = monster.name;
 $("#where").textContent = monster.where;
 document.title = `${monster.name} בבית`;
-mv.src = files.model(engine);
+mv.src = files.model;
 mv.alt = monster.name;
 
 // The visit is remembered, so the monster can join a "monsters in the real house" album later.
@@ -105,12 +119,6 @@ const speak = () => { voice.currentTime = 0; voice.play().catch(() => {}); };
 $("#listen").addEventListener("click", speak);
 // Browsers only let sound start after a touch, so the first touch anywhere starts the monster talking.
 addEventListener("pointerdown", () => { if (voice.paused && voice.currentTime === 0) speak(); }, { once: true });
-
-for (const b of document.querySelectorAll("[data-model]")) b.addEventListener("click", () => {
-  engine = b.dataset.model;
-  mv.src = files.model(engine);
-  for (const o of document.querySelectorAll("[data-model]")) o.setAttribute("aria-pressed", String(o === b));
-});
 
 $("#onFloor").addEventListener("click", () => {
   if (mv.canActivateAR) { speak(); mv.activateAR(); }
@@ -135,7 +143,7 @@ $("#onCard").addEventListener("click", async () => {
   const draco = new DRACOLoader();
   draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
   loader.setDRACOLoader(draco);
-  const gltf = await loader.loadAsync(files.model(engine));
+  const gltf = await loader.loadAsync(files.model);
   const model = gltf.scene;
   // The card is one unit wide; the monster is sized to stand a little taller than the card, upright in front of it.
   const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
@@ -156,11 +164,80 @@ $("#onCard").addEventListener("click", async () => {
     holder.position.y = Math.abs(Math.sin(t / 260)) * (voice.paused ? .01 : .05);
     holder.rotation.y = Math.sin(t / 900) * .35;
     renderer.render(scene, camera);
+    // The WebGL picture is only readable right after it is drawn, so photos and video frames are composed here.
+    if (wantPhoto || recorder) compose(renderer.domElement);
+    if (wantPhoto) { wantPhoto = false; savePhoto(); }
   });
 });
+
+/* ---------- photos and videos of the monster in the room ---------- */
+const shot = document.createElement("canvas"), shotCtx = shot.getContext("2d");
+let wantPhoto = false, recorder = null, chunks = [], recStart = 0, recTimer = 0, audioOut = null;
+function compose(glCanvas) {
+  // The camera video is shown cropped to cover the screen; the picture keeps exactly what the child sees.
+  const stage = $("#arStage"), video = mind.video, w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+  if (shot.width !== Math.round(w * dpr)) { shot.width = Math.round(w * dpr); shot.height = Math.round(h * dpr); }
+  shotCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const v = video.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  shotCtx.drawImage(video, v.left - s.left, v.top - s.top, v.width, v.height);
+  const g = glCanvas.getBoundingClientRect();
+  shotCtx.drawImage(glCanvas, g.left - s.left, g.top - s.top, g.width, g.height);
+}
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+function saveFile(blob, ext) {
+  // Saved straight to the phone's downloads, where the gallery picks it up.
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${monster.name}-${stamp()}.${ext}`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function savePhoto() {
+  const f = $("#flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+  shot.toBlob(b => saveFile(b, "jpg"), "image/jpeg", .92);
+}
+$("#photoBtn").addEventListener("click", () => { if (mind) wantPhoto = true; });
+function voiceTrack() {
+  // The monster's voice goes into the video too; once routed through Web Audio it still plays on the speaker.
+  if (!audioOut) {
+    const ctx = new AudioContext(), src = ctx.createMediaElementSource(voice);
+    audioOut = ctx.createMediaStreamDestination();
+    src.connect(ctx.destination); src.connect(audioOut);
+  }
+  return audioOut.stream.getAudioTracks();
+}
+function startRecording() {
+  if (!mind || recorder) return;
+  const type = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const stream = new MediaStream([...shot.captureStream(30).getVideoTracks(), ...voiceTrack()]);
+  recorder = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined);
+  chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => saveFile(new Blob(chunks, { type: recorder.mimeType }), recorder.mimeType.includes("mp4") ? "mp4" : "webm");
+  recorder.start(500);
+  recStart = performance.now();
+  $("#recBtn").classList.add("on");
+  $("#recTime").hidden = false;
+  recTimer = setInterval(() => {
+    const sec = Math.floor((performance.now() - recStart) / 1000);
+    $("#recTime").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+    if (sec >= 60) stopRecording(); // a minute is plenty, and keeps the file small
+  }, 250);
+}
+function stopRecording() {
+  if (!recorder) return;
+  const r = recorder;
+  recorder = null;
+  clearInterval(recTimer);
+  $("#recBtn").classList.remove("on");
+  $("#recTime").hidden = true;
+  r.stop();
+}
+$("#recBtn").addEventListener("click", () => recorder ? stopRecording() : startRecording());
 $("#arClose").addEventListener("click", () => {
+  stopRecording();
   if (mind) { mind.renderer.setAnimationLoop(null); mind.stop(); mind = null; }
-  for (const el of [...$("#arStage").children]) if (!el.matches(".hint, #arClose")) el.remove();
+  for (const el of [...$("#arStage").children]) if (!el.matches(".hint, #recTime, .ar-bar, #flash")) el.remove();
   $("#arStage").hidden = true;
 });
 </script>
