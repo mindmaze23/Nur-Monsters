@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדבקות QR להדפסה</title>
+<style>
+/* Each card prints 6 cm wide: big enough for the phone to read the QR from half a metre away. */
+@page { size: A4 portrait; margin: 12mm; }
+body { margin: 0; font-family: system-ui, Arial, sans-serif; color: #4a3322; background: #f3e9d2; }
+.note { max-width: 180mm; margin: 12px auto; font-size: 15px; line-height: 1.6; }
+.sheet { display: flex; flex-wrap: wrap; gap: 8mm; justify-content: center; padding: 8mm; }
+.sheet img { width: 60mm; height: auto; border: .3mm dashed #b8a58a; }
+@media print { .note { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<p class="note">מדפיסים בגודל מקורי (100%), גוזרים לאורך הקו המקווקו ומדביקים כל מדבקה ליד הבית של המפלצת: קוצניק ליד עציץ הקקטוסים במרפסת, נוריק מתחת למיטה של נור, געשון ליד העציצים במרפסת. נור סורק את ה־QR במצלמה של הטלפון, ואחר כך מכוון את הטלפון אל המדבקה עצמה כדי שהמפלצת תעמוד עליה.</p>
+<div class="sheet">
+  <img src="media/ar/card-09.png" alt="מדבקה של קוצניק">
+  <img src="media/ar/card-10.png" alt="מדבקה של נוריק">
+  <img src="media/ar/card-13.png" alt="מדבקה של געשון">
+</div>
+</body>
+</html>
