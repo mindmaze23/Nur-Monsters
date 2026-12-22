@@ -98,7 +98,12 @@ svg { display: block; }
 /* Inside a window the frame hides them on every side, and they are small enough to fit the glass. */
 .peek.win { clip-path: inset(0); }
 .peek.win img { width: 76%; left: 12%; }
-.peek img { position: absolute; left: 0; bottom: 0; width: 100%; transform-origin: 50% 100%; translate: 0 110%; }
+/* A tall, thin monster shows its top only (head and shoulders), never a long stripe over the house. */
+.peek img {
+  position: absolute; left: 0; bottom: 0; width: 100%; max-height: 130%; object-fit: cover; object-position: 50% 0;
+  transform-origin: 50% 100%; translate: 0 110%; pointer-events: auto; cursor: pointer; touch-action: manipulation;
+}
+.peek.caught img { pointer-events: none; }
 @keyframes peek-wave {
   0% { translate: 0 110%; } 14% { translate: 0 6%; rotate: 0deg; }
   24% { rotate: -11deg; } 34% { rotate: 11deg; } 44% { rotate: -11deg; } 54% { rotate: 11deg; } 64% { rotate: 0deg; }
@@ -109,6 +114,11 @@ svg { display: block; }
   0% { translate: 0 110%; } 12% { translate: 0 -4%; } 18% { translate: 0 4%; scale: 1 1; }
   34% { scale: -1 1; } 52% { scale: 1 1; } 82% { translate: 0 4%; } 100% { translate: 0 110%; }
 }
+/* Tricks for a monster caught peeking: from wherever it was, up it comes, shows off, and goes back down. */
+@keyframes trick-spin { 0% { translate: 0 6%; } 20% { translate: 0 -30%; rotate: 0deg; } 60% { translate: 0 -30%; rotate: 360deg; } 100% { translate: 0 110%; rotate: 360deg; } }
+@keyframes trick-flip { 0% { translate: 0 6%; } 18% { translate: 0 -24%; scale: 1 1; } 34% { scale: -1 1; } 50% { scale: 1 1; } 66% { scale: -1 1; translate: 0 -24%; } 100% { translate: 0 110%; scale: 1 1; } }
+@keyframes trick-hops { 0% { translate: 0 6%; } 15% { translate: 0 -28%; } 28% { translate: 0 2%; } 42% { translate: 0 -28%; } 55% { translate: 0 2%; } 70% { translate: 0 -28%; } 100% { translate: 0 110%; } }
+@keyframes trick-grow { 0% { translate: 0 6%; scale: 1; } 25% { translate: 0 -10%; scale: 1.45; rotate: -8deg; } 45% { rotate: 8deg; } 65% { scale: 1.45; rotate: 0deg; translate: 0 -10%; } 100% { translate: 0 110%; scale: 1; } }
 .gate-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
 .big-go {
   position: absolute; left: 50%; bottom: calc(28px + var(--safe-b));

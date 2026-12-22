@@ -179,6 +179,7 @@ const PEEK_SPOTS = [
   { x: 75, y: 73.5, w: 5.5, h: 9.8 }, { x: 8, y: 88, w: 5, h: 12 }, { x: 83.4, y: 31, w: 4.6, h: 8.7 },
 ];
 const PEEK_MOVES = [["wave", 3400], ["shy", 2100], ["pop", 2800]];
+const PEEK_TRICKS = ["spin", "flip", "hops", "grow"];
 let peekTimer = 0;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function peekLoop() {
@@ -197,7 +198,18 @@ function peekLoop() {
     p.dataset.spot = spot; p.dataset.id = m.id;
     p.style.cssText = `left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%`;
     p.innerHTML = `<img src="${asset(m.id, "sticker.webp")}" alt="" style="animation:peek-${move} ${ms}ms ease-in-out both">`;
-    setTimeout(() => p.remove(), ms + 100);
+    let gone = setTimeout(() => p.remove(), ms + 100);
+    // Caught while it is up: it shows off a trick, then ducks back down.
+    p.firstChild.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      if (p.classList.contains("caught")) return;
+      p.classList.add("caught");
+      const r = p.firstChild.getBoundingClientRect();
+      sparkles(r.left + r.width / 2, r.top + r.height / 3, 14);
+      Sound.sfx("sparkle");
+      p.firstChild.style.animation = `trick-${pick(PEEK_TRICKS)} 1.7s ease-in-out both`;
+      clearTimeout(gone); gone = setTimeout(() => p.remove(), 1800);
+    });
     box.append(p);
   }
   peekTimer = setTimeout(peekLoop, 700 + Math.random() * 1300);
