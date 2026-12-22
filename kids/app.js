@@ -138,7 +138,13 @@ function updateBadge(bump) {
 /* ---------------- routing ---------------- */
 let current = null;
 const screens = { gate: "#gate", living: "#livingScreen", house: "#houseScreen", room: "#houseScreen", story: "#storyScreen", stories: "#storiesScreen", album: "#albumScreen", party: "#partyScreen", color: "#colorScreen", whois: "#whoisScreen", draw: "#drawScreen" };
-function go(route) { location.hash = route ? "#/" + route : ""; }
+// Setting the hash it already has fires no hashchange (the gate shown at #/living before a kid is picked, say, as
+// when coming back from the game), so then the screen is drawn here.
+function go(to) {
+  const hash = to ? "#/" + to : "";
+  if (location.hash === hash || (!hash && !location.hash)) route();
+  else location.hash = hash;
+}
 function route() {
   const [name = "", arg] = location.hash.replace(/^#\/?/, "").split("/");
   let view = screens[name] ? name : "gate";
