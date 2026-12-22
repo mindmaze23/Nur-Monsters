@@ -1051,6 +1051,7 @@ buildHouse();
 updateBadge();
 Sound.applyMute();
 addEventListener("hashchange", route);
-// A kid who has already been in comes straight back into the living room; the yard is one tap away (the door button).
-if (!location.hash && S.gender) history.replaceState(null, "", "#/living");
+// Every visit starts in the yard, in front of the door, even when the address names a room (a reload, a saved link).
+// Only the way back from the game (its home button) lands straight in the living room.
+if (location.hash && !/visit\.html/.test(document.referrer)) history.replaceState(null, "", location.pathname + location.search);
 route();
