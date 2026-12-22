@@ -74,7 +74,7 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
 <main id="stage">
   <header><h1 id="name"></h1><p id="where"></p></header>
   <model-viewer id="mv" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="20deg" shadow-intensity="1"
-    exposure="1.05" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto" alt="">
+    exposure="1.05" autoplay animation-name="idle" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto" alt="">
     <button slot="ar-button" hidden></button>
   </model-viewer>
   <div class="actions">
@@ -109,7 +109,10 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
 
 <script src="kids/data.js"></script>
 <script src="media/ar/monsters.js"></script>
+<script src="media/ar/cues.js"></script>
+<script src="media/ar/acts.js"></script>
 <script type="module">
+import { createActor } from "./kids/act.js";
 // Each monster's QR sticker links here as ar.html#m09. The monster shows in 3D, tells its own story in
 // its own voice, and can stand on the sticker itself or on the floor of the room.
 const $ = s => document.querySelector(s);
@@ -137,7 +140,25 @@ try {
 } catch { /* private mode: nothing to remember */ }
 
 const voice = new Audio(files.voice);
-const speak = () => { voice.currentTime = 0; voice.play().catch(() => {}); };
+// One Web Audio graph for the voice, made on the first touch: the speaker, the analyser the acting follows,
+// and the track that goes into videos. An <audio> can be routed into Web Audio only once.
+let graph = null;
+function audio() {
+  if (!graph) {
+    const ctx = new AudioContext(), src = ctx.createMediaElementSource(voice), analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    const out = ctx.createMediaStreamDestination();
+    src.connect(ctx.destination); src.connect(analyser); src.connect(out);
+    graph = { ctx, analyser, out };
+  }
+  if (graph.ctx.state === "suspended") graph.ctx.resume();
+  return graph;
+}
+const speak = () => { audio(); voice.currentTime = 0; voice.play().catch(() => {}); };
+// In the page and on the floor the model breathes, and talks while the voice plays (moves baked by tools/ar/rig.py).
+const pose = name => { if (mv.availableAnimations?.includes(name)) { mv.animationName = name; mv.play(); } };
+voice.addEventListener("play", () => pose("talk"));
+for (const ev of ["pause", "ended"]) voice.addEventListener(ev, () => pose("idle"));
 $("#listen").addEventListener("click", speak);
 // Browsers only let sound start after a touch, so the first touch anywhere starts the monster talking.
 addEventListener("pointerdown", () => { if (voice.paused && voice.currentTime === 0) speak(); }, { once: true });
@@ -226,16 +247,19 @@ $("#onCard").addEventListener("click", async () => {
   const holder = new THREE.Group();
   holder.add(model);
   anchor.group.add(holder);
+  // It acts out its monologue: talks with its voice, and bows, hops or throws stars on cue (kids/act.js).
+  const actor = createActor({ THREE, root: holder, model, clips: gltf.animations, voice, analyser: audio().analyser,
+    cues: AR_CUES[id] || [], acts: AR_ACTS[id] || [], height: 1.25 });
+  const clock = new THREE.Clock();
   let found = 0;
   anchor.onTargetFound = () => { found = performance.now(); $("#arHint").textContent = `שלום, ${monster.name}!`; speak(); };
   anchor.onTargetLost = () => { $("#arHint").textContent = "מכוונים את הטלפון אל המדבקה"; };
   await mind.start();
-  renderer.setAnimationLoop(t => {
-    // Pops up when found, then bobs and sways a little while it talks.
+  renderer.setAnimationLoop(() => {
+    // Pops up when found; the actor does the rest.
     const pop = Math.min(1, (performance.now() - found) / 450);
     holder.scale.setScalar(.2 + .8 * (1 - Math.pow(1 - pop, 3)) + Math.sin(pop * Math.PI) * .12);
-    holder.position.y = Math.abs(Math.sin(t / 260)) * (voice.paused ? .01 : .05);
-    holder.rotation.y = Math.sin(t / 900) * .35;
+    actor.update(Math.min(clock.getDelta(), .05));
     renderer.render(scene, camera);
     // The WebGL picture is only readable right after it is drawn, so photos and video frames are composed here.
     if (wantPhoto || recorder) compose(renderer.domElement);
@@ -245,7 +269,7 @@ $("#onCard").addEventListener("click", async () => {
 
 /* ---------- photos and videos of the monster in the room ---------- */
 const shot = document.createElement("canvas"), shotCtx = shot.getContext("2d");
-let wantPhoto = false, recorder = null, chunks = [], recStart = 0, recTimer = 0, audioOut = null;
+let wantPhoto = false, recorder = null, chunks = [], recStart = 0, recTimer = 0;
 function compose(glCanvas) {
   // The camera video is shown cropped to cover the screen; the picture keeps exactly what the child sees.
   const stage = $("#arStage"), video = mind.video, w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(devicePixelRatio, 2);
@@ -270,15 +294,8 @@ function savePhoto() {
   shot.toBlob(b => saveFile(b, "jpg"), "image/jpeg", .92);
 }
 $("#photoBtn").addEventListener("click", () => { if (mind) wantPhoto = true; });
-function voiceTrack() {
-  // The monster's voice goes into the video too; once routed through Web Audio it still plays on the speaker.
-  if (!audioOut) {
-    const ctx = new AudioContext(), src = ctx.createMediaElementSource(voice);
-    audioOut = ctx.createMediaStreamDestination();
-    src.connect(ctx.destination); src.connect(audioOut);
-  }
-  return audioOut.stream.getAudioTracks();
-}
+// The monster's voice goes into the video too, from the same graph that plays it on the speaker.
+const voiceTrack = () => audio().out.stream.getAudioTracks();
 function startRecording() {
   if (!mind || recorder) return;
   const type = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";

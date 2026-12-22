@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תצוגה מקדימה: מפלצת משחקת</title>
+<!-- A desk check for kids/act.js: tools/ar/act-preview.html?m=32 plays monster 32's monologue with its acting,
+     without a camera or a printed card. Not linked from the site. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"
+} }
+</script>
+<style>
+html, body { margin: 0; height: 100%; background: #f3e9d2; font-family: system-ui, Arial, sans-serif; color: #4a3322; overflow: hidden; }
+#bar { position: fixed; top: 12px; left: 0; right: 0; display: flex; gap: 10px; justify-content: center; z-index: 2; flex-wrap: wrap; padding: 0 12px; }
+button { font: inherit; font-size: 18px; padding: 8px 16px; border-radius: 20px; border: 3px solid #6b4a2e; background: #fff6e3; color: #6b4a2e; cursor: pointer; }
+button.on { background: #ffd36b; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<script src="../../kids/data.js"></script>
+<script src="../../media/ar/monsters.js"></script>
+<script src="../../media/ar/cues.js"></script>
+<script src="../../media/ar/acts.js"></script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createActor } from "../../kids/act.js";
+
+const id = new URLSearchParams(location.search).get("m") || "32";
+const bar = document.getElementById("bar");
+for (const k of Object.keys(AR_ACTS)) {
+  const b = document.createElement("button");
+  b.textContent = MONSTERS.find(m => m.id === +k).name;
+  b.className = k === id ? "on" : "";
+  b.onclick = () => { location.search = "?m=" + k; };
+  bar.append(b);
+}
+const playBtn = document.createElement("button");
+playBtn.textContent = "▶ להשמיע";
+bar.prepend(playBtn);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#f3e9d2");
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.01, 50);
+camera.position.set(0, 0.9, 3.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.62, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 2.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0, 1, 2); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(0.7, 48), new THREE.MeshBasicMaterial({ color: 0xe2d3b1 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const voice = new Audio(`../../media/ar/${id}.mp3`);
+let analyser = null;
+playBtn.onclick = () => {
+  if (!analyser) {
+    const ctx = new AudioContext(), src = ctx.createMediaElementSource(voice);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+    src.connect(ctx.destination); src.connect(analyser);
+    actor.setAnalyser(analyser);
+  }
+  voice.currentTime = 0; voice.play();
+};
+
+const loader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+loader.setDRACOLoader(draco);
+const gltf = await loader.loadAsync(`../../media/ar/${id}.glb`);
+const model = gltf.scene, holder = new THREE.Group();
+const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), s = 1.25 / size.y;
+model.scale.setScalar(s);
+model.position.set(-(box.min.x + size.x / 2) * s, -box.min.y * s, -(box.min.z + size.z / 2) * s);
+holder.add(model); scene.add(holder);
+// ?sim: a stand-in voice whose clock the checker moves by hand, so frames can be stepped without a visible tab.
+const sim = new URLSearchParams(location.search).has("sim") ? { currentTime: 0, paused: false, ended: false } : null;
+const actor = createActor({ THREE, root: holder, model, clips: gltf.animations, voice: sim || voice, cues: AR_CUES[id], acts: AR_ACTS[id], height: 1.25 });
+window.__preview = {
+  voice, actor, clips: gltf.animations.map(c => c.name),
+  // Step the stand-in voice from its current time to t seconds at 30 fps, then draw one frame.
+  at(t) { while (sim.currentTime < t) { sim.currentTime += 1 / 30; actor.update(1 / 30); } renderer.render(scene, camera); return sim.currentTime; },
+};
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { actor.update(Math.min(clock.getDelta(), 0.05)); controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
