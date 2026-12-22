@@ -12,6 +12,7 @@ const pad2 = n => String(n).padStart(2, "0");
 const AUDIO_V = "?v=6", ASSET_V = "?v=2";
 const GIANT = 4;                 // the house is this many times bigger than real
 const SPEED = 2.0;               // walking speed, metres a second (a living room takes about ten seconds)
+const TURN = 2.4;                // how fast the side keys turn a brother, radians a second
 const MONSTER_H = 1.6;           // a monster stands a little taller than Emil
 const HIGH = 1.6;                // a home above this height is out of reach: its monster comes down
 const MEET = 1.3;                // stepping this close to a monster's floor circle starts its visit
@@ -21,18 +22,21 @@ S.visited ||= [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private mode keeps progress for this visit only */ } };
 
 /* ---------------- sound ---------------- */
-const sfx = name => { const a = new Audio(`kids/assets/sfx/${name}.mp3`); a.volume = .6; a.play().catch(() => {}); };
+// visit.html?mute plays everything silently (for checks): the voices still feed the acting, but not the speakers.
+const QUIET = new URLSearchParams(location.search).has("mute");
+const sfx = name => { if (QUIET) return; const a = new Audio(`kids/assets/sfx/${name}.mp3`); a.volume = .6; a.play().catch(() => {}); };
 const music = new Audio("kids/assets/music/night.mp3");
-music.loop = true; music.volume = .22;
+music.loop = true; music.volume = .22; music.muted = QUIET;
 let ctx = null;
 // Each monster's voice goes through Web Audio once, so its actor can follow the loudness (an <audio> can be routed once).
 function analyse(voice) {
   ctx ||= new AudioContext();
   if (ctx.state === "suspended") ctx.resume();
   if (!voice.analyser) {
-    const src = ctx.createMediaElementSource(voice), an = ctx.createAnalyser();
+    const src = ctx.createMediaElementSource(voice), an = ctx.createAnalyser(), out = ctx.createGain();
     an.fftSize = 2048;
-    src.connect(ctx.destination); src.connect(an);
+    out.gain.value = QUIET ? 0 : 1;
+    src.connect(out).connect(ctx.destination); src.connect(an);
     voice.analyser = an;
   }
   return voice.analyser;
@@ -100,23 +104,36 @@ const solid = [];   // every wall and piece of furniture, so the ones in the cam
       dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
       if (box.g !== "floor") {
         const half = new THREE.Vector3(...box.s).multiplyScalar(GIANT / 2), c = new THREE.Vector3(...box.p).multiplyScalar(GIANT);
-        solid.push({ mesh, i, matrix: dummy.matrix.clone(), min: c.clone().sub(half), max: c.clone().add(half), clearAt: 0, hidden: false });
+        solid.push({ mesh, i, matrix: dummy.matrix.clone(), min: c.clone().sub(half), max: c.clone().add(half), clearAt: 0, hidden: false,
+          wall: box.g === "walls" || (box.g === "upper" && !/Window|Picture|Shower glass/.test(box.n)) });
       }
     });
     mesh.castShadow = mesh.receiveShadow = true;
+    // The batch's culling sphere sits around one unit box at the origin, not around its copies: without this, a
+    // whole batch (the fridge, say) vanishes whenever the origin of the house is out of the camera's view.
+    mesh.frustumCulled = false;
     scene.add(mesh);
   }
 }
 
-/* ---------------- where the brothers can walk (the real plan, scaled) ---------------- */
+/* ---------------- where the brothers can walk ---------------- */
+// Walls come from the house itself, so nobody walks through one; door gaps stay open. Furniture comes from the
+// parents' viewer's own walking map (DATA.colliders), which leaves a way into every room: in a giant house the
+// sofa's chaise is two metres tall and would otherwise shut the living room.
 const inside = (x, z) => (x > .18 && x < 11.82 && z > .18 && z < 12.7) || (x > 5.48 && x < 11.82 && z >= 12.7 && z < 16.22) || (x > 8.18 && x < 9.82 && z >= 16.22 && z < 17.72);
-const MARGIN = .3;   // half a brother's width, in giant-house metres
-const free = (x, z) => inside(x / GIANT, z / GIANT) &&
-  !DATA.colliders.some(c => x > c[0] * GIANT - MARGIN && x < c[2] * GIANT + MARGIN && z > c[1] * GIANT - MARGIN && z < c[3] * GIANT + MARGIN);
+const MARGIN = .3;         // half a brother's width, in giant-house metres
 const CELL = .25, NX = Math.ceil(12.2 * GIANT / CELL), NZ = Math.ceil(18.1 * GIANT / CELL);
+const cellOf = (x, z) => [Math.max(0, Math.min(NX - 1, Math.floor(x / CELL))), Math.max(0, Math.min(NZ - 1, Math.floor(z / CELL)))];
+const blocked = new Uint8Array(NX * NZ);
+const block = (x0, z0, x1, z1) => {
+  const [a, b] = cellOf(x0 - MARGIN, z0 - MARGIN), [c, d] = cellOf(x1 + MARGIN, z1 + MARGIN);
+  for (let ix = a; ix <= c; ix++) for (let iz = b; iz <= d; iz++) blocked[ix + iz * NX] = 1;
+};
+for (const s of solid) if (s.wall && s.min.y < 1.5 && s.max.y > .4) block(s.min.x, s.min.z, s.max.x, s.max.z);
+for (const c of DATA.colliders) block(c[0] * GIANT, c[1] * GIANT, c[2] * GIANT, c[3] * GIANT);
+const free = (x, z) => x >= 0 && z >= 0 && x < NX * CELL && z < NZ * CELL && inside(x / GIANT, z / GIANT) && !blocked[cellOf(x, z)[0] + cellOf(x, z)[1] * NX];
 const walk = new Uint8Array(NX * NZ);
 for (let ix = 0; ix < NX; ix++) for (let iz = 0; iz < NZ; iz++) walk[ix + iz * NX] = free((ix + .5) * CELL, (iz + .5) * CELL) ? 1 : 0;
-const cellOf = (x, z) => [Math.max(0, Math.min(NX - 1, Math.floor(x / CELL))), Math.max(0, Math.min(NZ - 1, Math.floor(z / CELL)))];
 function nearestFree(ix, iz) {
   for (let r = 0; r < 40; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
     if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
@@ -185,7 +202,7 @@ function makeKid(name, height, standAspect, walkAspect) {
   mark.rotation.x = -Math.PI / 2; mark.visible = false;
   scene.add(sprite, shadow, mark);
   return { name, height, aspects: { stand: standAspect, walk: walkAspect }, frames, mat, sprite, shadow, mark,
-    pos: new THREE.Vector3(), path: [], facing: 1, moving: false, t: 0, trail: [], on: true, movedAt: 0 };
+    pos: new THREE.Vector3(), path: [], facing: 1, moving: false, t: 0, trail: [], on: true, movedAt: 0, heading: .5 };
 }
 const kids = { nur: makeKid("nur", 1.05, 204 / 640, 290 / 640), emil: makeKid("emil", 1.38, 191 / 640, 282 / 640) };
 const other = k => kids[k.name === "nur" ? "emil" : "nur"];
@@ -208,11 +225,22 @@ function drawKid(k, dt) {
   k.mark.position.set(k.pos.x, .03, k.pos.z);
   k.mark.visible = mode === "two" && k === hero;
 }
+const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+// Free floor, and not into the monster that is introducing itself (stepping away from it is fine).
+function open(k, x, z) {
+  if (!free(x, z)) return false;
+  if (!show || show.step !== "talk" && show.step !== "down") return true;
+  const p = show.m.root.position, before = Math.hypot(k.pos.x - p.x, k.pos.z - p.z), after = Math.hypot(x - p.x, z - p.z);
+  return after > 1.2 || after > before;
+}
+function turnToward(k, want, rate) { k.heading += angleTo(k.heading, want) * Math.min(1, rate); }
 function stepKid(k, target, dt, speed, camRight) {
   const dx = target.x - k.pos.x, dz = target.y - k.pos.z, d = Math.hypot(dx, dz);
   if (d < .02) return true;
   const s = Math.min(d, speed * dt);
   k.pos.x += dx / d * s; k.pos.z += dz / d * s;
+  // He turns the way he walks; his forward is (-sin, -cos) of his heading, and the camera follows his heading.
+  turnToward(k, Math.atan2(-dx, -dz), dt * 6);
   const side = dx * camRight.x + dz * camRight.z;
   if (Math.abs(side) > .001) k.facing = side > 0 ? 1 : -1;
   return d <= s + .001;
@@ -282,6 +310,13 @@ function loadModel(m) {
 let show = null;   // { m, kid, step, t }
 function startVisit(m, kid) {
   if (show) return;
+  // A monster that comes down lands in front of its visitor, never on him: a step and a half from him, towards the
+  // circle (or straight ahead if he is standing in the middle of it), on free floor.
+  const dir = new THREE.Vector3(m.floor.x - kid.pos.x, 0, m.floor.z - kid.pos.z);
+  if (dir.length() < .4) dir.set(-Math.sin(kid.heading), 0, -Math.cos(kid.heading));
+  dir.normalize();
+  const spot = kid.pos.clone().addScaledVector(dir, 1.7).setY(0);
+  m.land = free(spot.x, spot.z) ? spot : m.floor.clone();
   show = { m, kid, step: m.high ? "down" : "talk", t: 0, from: m.root.position.clone() };
   for (const k of Object.values(kids)) k.path = [];
   if (!m.high) beginTalk();
@@ -322,18 +357,19 @@ function runVisit(dt) {
   const arc = (a, b, p) => { const v = a.clone().lerp(b, p); v.y += Math.sin(p * Math.PI) * 1.5; return v; };
   if (show.step === "down") {
     const p = Math.min(1, show.t / .9);
-    m.root.position.copy(arc(show.from, m.floor, p));
+    m.root.position.copy(arc(show.from, m.land, p));
     if (p >= 1) beginTalk();
   } else if (show.step === "up") {
     const p = Math.min(1, show.t / .9);
-    m.root.position.copy(arc(m.floor, m.home, p));
+    m.root.position.copy(arc(m.land, m.home, p));
     if (p >= 1) show = null;
   } else if (show.step === "done") show = null;
 }
 function updateCount() { $("#count").textContent = `${S.visited.length} / ${monsters.length}`; }
 
 /* ---------------- camera ---------------- */
-let theta = .5, phi = 1.2, radius = 7, radiusGoal = 7;
+const CAM_DIST = 6, phi = 1.12;   // how far behind the brother, and how steeply the camera looks down at him
+let theta = .5, radius = CAM_DIST;
 const look = new THREE.Vector3(START.nur[0], 1, START.nur[1]);
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -357,7 +393,8 @@ function setMode(next) {
   hero = solo ? kids[next] : kids[hero?.name || "nur"];
   kids.nur.on = !solo || next === "nur";
   kids.emil.on = !solo || next === "emil";
-  if (!other(hero).on) other(hero).pos.copy(hero.pos);
+  if (!other(hero).on) { other(hero).pos.copy(hero.pos); other(hero).heading = hero.heading; }
+  theta = hero.heading;
   $("#swapBtn").hidden = next === "two";
   $("#swapImg").src = `kids/assets/avatars/${other(hero).name}_stand.webp`;
   $("#keys").hidden = next !== "two";
@@ -374,7 +411,7 @@ $("#swapBtn").addEventListener("click", () => {
   const next = other(hero);
   if (mode === "nur" || mode === "emil") {
     // One brother at a time: the other takes his place.
-    next.pos.copy(hero.pos); next.facing = hero.facing;
+    next.pos.copy(hero.pos); next.facing = hero.facing; next.heading = hero.heading;
     setMode(next.name);
   } else {
     // Together: the follower leads now.
@@ -411,42 +448,21 @@ function tap(clientX, clientY) {
   const p = new THREE.Vector3();
   if (raycaster.ray.intersectPlane(floorPlane, p)) { pendingVisit = null; hero.path = findPath(hero.pos.x, hero.pos.z, p.x, p.z); }
 }
-const pointers = new Map();
-let pinch = 0, dragged = false, downAt = null;
-canvas.addEventListener("pointerdown", e => {
-  canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 1) { dragged = false; downAt = { x: e.clientX, y: e.clientY }; }
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); dragged = true; }
+// No camera control: a short press without moving is a tap (walk there, or visit the monster touched).
+let downAt = null;
+canvas.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+canvas.addEventListener("pointerup", e => {
+  if (downAt && downAt.id === e.pointerId && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 12) tap(e.clientX, e.clientY);
+  downAt = null;
 });
-canvas.addEventListener("pointermove", e => {
-  if (!pointers.has(e.pointerId)) return;
-  const prev = pointers.get(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinch) radiusGoal = Math.max(3.5, Math.min(14, radiusGoal * pinch / d));
-    pinch = d;
-    return;
-  }
-  if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 10) dragged = true;
-  // Dragging turns the house around the brothers; up and down only as high as the top of a cupboard.
-  if (dragged) { theta -= (e.clientX - prev.x) * .006; phi = Math.max(1.0, Math.min(1.45, phi + (e.clientY - prev.y) * .003)); }
-});
-const release = e => {
-  if (pointers.size === 1 && !dragged && e.type === "pointerup") tap(e.clientX, e.clientY);
-  pointers.delete(e.pointerId);
-  if (pointers.size < 2) pinch = 0;
-};
-canvas.addEventListener("pointerup", release);
-canvas.addEventListener("pointercancel", release);
-canvas.addEventListener("wheel", e => { e.preventDefault(); radiusGoal = Math.max(3.5, Math.min(14, radiusGoal * Math.exp(e.deltaY * .001))); }, { passive: false });
+canvas.addEventListener("pointercancel", () => { downAt = null; });
 const keys = {};
 const ARROWS = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r" }, WASD = { KeyW: "u", KeyS: "d", KeyA: "l", KeyD: "r" };
 addEventListener("keydown", e => { if (ARROWS[e.code] || WASD[e.code]) { keys[e.code] = true; e.preventDefault(); } });
 addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
-// Which keys walk which brother: everyone's keys move the one brother, except in two players.
+// Which keys drive which brother: everyone's keys move the one brother, except in two players.
+// Like steering a toy car: up walks forward, down walks back, the side keys turn him.
 function keyDir(k) {
   const map = mode === "two" ? (k.name === "nur" ? ARROWS : WASD) : { ...ARROWS, ...WASD };
   const d = { u: 0, d: 0, l: 0, r: 0 };
@@ -470,15 +486,19 @@ function tick(dt, now) {
     const controlled = mode === "two" || k === hero;
     k.moving = false;
     if (!controlled) continue;
-    const [kx, kz] = keyDir(k);
-    if (kx || kz) {
+    const [turn, go] = keyDir(k);
+    if (turn || go) {
       k.path = []; if (k === hero) pendingVisit = null;
-      const v = camRight.clone().multiplyScalar(kx).add(fwd.clone().multiplyScalar(kz)).normalize().multiplyScalar(SPEED * dt);
-      if (free(k.pos.x + v.x, k.pos.z)) k.pos.x += v.x;
-      if (free(k.pos.x, k.pos.z + v.z)) k.pos.z += v.z;
-      const side = v.x * camRight.x + v.z * camRight.z;
-      if (Math.abs(side) > .0005) k.facing = side > 0 ? 1 : -1;
-      k.moving = true; k.movedAt = now;
+      k.heading -= turn * TURN * dt;
+      if (turn) k.facing = turn > 0 ? 1 : -1;
+      if (go) {
+        const step = (go > 0 ? SPEED : SPEED * .6) * dt * go;
+        const vx = -Math.sin(k.heading) * step, vz = -Math.cos(k.heading) * step;
+        if (open(k, k.pos.x + vx, k.pos.z)) k.pos.x += vx;
+        if (open(k, k.pos.x, k.pos.z + vz)) k.pos.z += vz;
+        k.moving = true;
+      }
+      k.movedAt = now;
     } else if (k.path.length) {
       k.moving = true; k.movedAt = now;
       if (stepKid(k, k.path[0], dt, SPEED, camRight)) k.path.shift();
@@ -537,18 +557,20 @@ function tick(dt, now) {
     }
   }
 
-  // Camera: low behind the brothers. With two players it keeps both in view, as long as they are not too far apart.
-  let focus = hero ? hero.pos.clone() : look.clone();
+  // Camera: fixed behind and above the brother, turning with him; nobody steers it. With two players it stays
+  // behind both, turned like whoever moved last, as long as they are not too far apart.
+  const lead = mode === "two" ? (kids.nur.movedAt >= kids.emil.movedAt ? kids.nur : kids.emil) : hero;
+  let focus = lead ? lead.pos.clone() : look.clone();
   let span = 0;
   if (mode === "two") {
     span = kids.nur.pos.distanceTo(kids.emil.pos);
     if (span < 16) focus = kids.nur.pos.clone().add(kids.emil.pos).multiplyScalar(.5);
-    else focus = (kids.nur.movedAt >= kids.emil.movedAt ? kids.nur : kids.emil).pos.clone();
   }
+  if (lead) theta += angleTo(theta, lead.heading) * Math.min(1, dt * 4);
   if (show) focus.lerp(show.m.root.position.clone().setY(0), .4);
   focus.y = 1;
   look.lerp(focus, 1 - Math.exp(-dt * 4));
-  const want = mode === "two" && span < 16 ? Math.max(radiusGoal, 4 + span * .8) : radiusGoal;
+  const want = mode === "two" && span < 16 ? Math.max(CAM_DIST, 4 + span * .8) : CAM_DIST;
   radius += (want - radius) * (1 - Math.exp(-dt * 4));
   camera.position.set(look.x + radius * Math.sin(phi) * Math.sin(theta), look.y + .4 + radius * Math.cos(phi), look.z + radius * Math.sin(phi) * Math.cos(theta));
   camera.lookAt(look.x, look.y + .3, look.z);

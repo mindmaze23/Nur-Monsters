@@ -67,9 +67,10 @@ const voice = new Audio(`../../media/ar/${id}.mp3`);
 let analyser = null;
 playBtn.onclick = () => {
   if (!analyser) {
-    const ctx = new AudioContext(), src = ctx.createMediaElementSource(voice);
+    const ctx = new AudioContext(), src = ctx.createMediaElementSource(voice), out = ctx.createGain();
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
-    src.connect(ctx.destination); src.connect(analyser);
+    out.gain.value = new URLSearchParams(location.search).has("mute") ? 0 : 1;   // ?mute: silent checks
+    src.connect(out).connect(ctx.destination); src.connect(analyser);
     actor.setAnalyser(analyser);
   }
   voice.currentTime = 0; voice.play();
