@@ -11,8 +11,8 @@ const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
 const AUDIO_V = "?v=6", ASSET_V = "?v=2";
 const GIANT = 4;                 // the house is this many times bigger than real
-const SPEED = 2.0;               // walking speed, metres a second (a living room takes about ten seconds)
-const TURN = 2.4;                // how fast the side keys turn a brother, radians a second
+const SPEED = 4.0;               // walking speed, metres a second (a giant living room takes about five seconds)
+const TURN = 3.0;                // how fast the side keys turn a brother, radians a second
 const MONSTER_H = 1.6;           // a monster stands a little taller than Emil
 const HIGH = 1.6;                // a home above this height is out of reach: its monster comes down
 const MEET = 1.3;                // stepping this close to a monster's floor circle starts its visit
@@ -46,7 +46,7 @@ addEventListener("pointerdown", () => { if (music.paused) music.play().catch(() 
 /* ---------------- renderer and the giant house ---------------- */
 const stage = $("#stage"), canvas = $("#view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .98;
@@ -83,6 +83,8 @@ function texture(hex, kind) {
   return t;
 }
 const solid = [];   // every wall and piece of furniture, so the ones in the camera's way can be lifted out
+// Is the point inside the box, at least `pad` metres in from every side?
+const contains = (b, p, pad) => ["x", "y", "z"].every(k => p[k] > b.min[k] + pad && p[k] < b.max[k] - pad);
 {
   const geom = new THREE.BoxGeometry(1, 1, 1), mats = new Map(), batches = new Map(), dummy = new THREE.Object3D();
   for (const b of DATA.boxes) {
@@ -104,7 +106,7 @@ const solid = [];   // every wall and piece of furniture, so the ones in the cam
       dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
       if (box.g !== "floor") {
         const half = new THREE.Vector3(...box.s).multiplyScalar(GIANT / 2), c = new THREE.Vector3(...box.p).multiplyScalar(GIANT);
-        solid.push({ mesh, i, matrix: dummy.matrix.clone(), min: c.clone().sub(half), max: c.clone().add(half), clearAt: 0, hidden: false,
+        solid.push({ mesh, i, matrix: dummy.matrix.clone(), min: c.clone().sub(half), max: c.clone().add(half), clearAt: 0, hidden: false, n: box.n,
           wall: box.g === "walls" || (box.g === "upper" && !/Window|Picture|Shower glass/.test(box.n)) });
       }
     });
@@ -284,6 +286,15 @@ const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
   // Floor circles stay on walkable ground, so a brother can always reach one.
   const near = nearestFree(...cellOf(floor.x, floor.z));
   if (near && !free(floor.x, floor.z)) floor.set((near[0] + .5) * CELL, 0, (near[1] + .5) * CELL);
+  // A home pressed against something tall (the fridge door, a wardrobe) would cut the monster through it: it is
+  // moved out, the shortest way, until it stands clear in front of it.
+  for (const s of solid) {
+    if (s.max.y - s.min.y < 3 || home.y + MONSTER_H < s.min.y || home.y + .15 > s.max.y) continue;
+    const R = .45, push = [[s.min.x - R - home.x, "x"], [s.max.x + R - home.x, "x"], [s.min.z - R - home.z, "z"], [s.max.z + R - home.z, "z"]];
+    if (!(home.x + R > s.min.x && home.x - R < s.max.x && home.z + R > s.min.z && home.z - R < s.max.z)) continue;
+    const [d, k] = push.reduce((a, b) => (Math.abs(b[0]) < Math.abs(a[0]) ? b : a));
+    if (Math.abs(d) < .7) home[k] += d;
+  }
   const root = new THREE.Group();
   root.position.copy(home);
   scene.add(root);
@@ -316,12 +327,13 @@ const byId = new Map(monsters.map(m => [m.id, m]));
 // The AR model is loaded when a brother comes near its home, so a phone never holds all of them at once.
 function loadModel(m) {
   m.loading = true;
-  gltf.load(`media/ar/${m.nn}.glb`, g => {
+  // The light copies in media/ar/lod (made from the AR models, same rig and moves): a room can hold several at once.
+  gltf.load(`media/ar/lod/${m.nn}.glb`, g => {
     const model = g.scene, box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
     const s = MONSTER_H / size.y;
     model.scale.setScalar(s);
     model.position.set(-(box.min.x + size.x / 2) * s, -box.min.y * s, -(box.min.z + size.z / 2) * s);
-    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.monster = m.id; } });
+    model.traverse(o => { if (o.isMesh) o.userData.monster = m.id; });
     m.root.remove(m.sticker);
     m.root.add(model);
     m.model = model;
@@ -625,10 +637,11 @@ function hits(a, b, box) {
 }
 function cutaway(players, now) {
   const targets = players.map(k => k.pos.clone().setY(.8));
-  if (show) targets.push(show.m.root.position.clone().setY(show.m.root.position.y + MONSTER_H * .6));
+  // For the monster on show only walls are lifted, never the table it jumps off or the cupboard it lives on.
+  const star = show && show.m.root.position.clone().setY(show.m.root.position.y + MONSTER_H * .6);
   const changed = new Set();
   for (const s of solid) {
-    const inWay = targets.some(t => hits(camera.position, t, s));
+    const inWay = targets.some(t => hits(camera.position, t, s)) || (star && s.wall && !contains(s, star, 0) && hits(camera.position, star, s));
     if (inWay) s.clearAt = now;
     const hide = inWay || now - s.clearAt < .35;
     if (hide !== s.hidden) {
@@ -671,6 +684,6 @@ animate();
 // A test hook: the page state, for checks in a hidden browser.
 // step(seconds) runs frames by hand at 30 fps, for a tab that is not on screen (it gets no animation frames).
 window.__visit = {
-  kids, monsters, get mode() { return mode; }, get show() { return show; }, setMode, startVisit, findPath, camera,
+  kids, monsters, get mode() { return mode; }, get show() { return show; }, setMode, startVisit, findPath, camera, solid,
   step(seconds) { for (let i = 0; i < seconds * 30; i++) { simTime += 1 / 30; tick(1 / 30, clock.elapsedTime + simTime); } },
 };
