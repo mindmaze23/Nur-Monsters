@@ -34,10 +34,33 @@ button { font: inherit; cursor: pointer; }
 
 .pick-card { text-align: center; background: var(--paper); border-radius: 30px; padding: clamp(18px, 4vw, 34px); border: 4px solid var(--wood); box-shadow: 0 10px 0 var(--wood); }
 .pick-card h1 { margin: 0 0 16px; font-size: clamp(26px, 5vmin, 40px); }
-.pick-row { display: flex; gap: clamp(18px, 6vw, 60px); justify-content: center; }
-.hero { display: grid; justify-items: center; gap: 6px; background: none; border: 0; color: var(--wood); font-size: 28px; font-weight: 700; }
-.hero img { height: clamp(150px, 34vmin, 260px); filter: drop-shadow(0 8px 10px #0003); transition: transform .2s; }
+.pick-row { display: flex; gap: clamp(10px, 3vw, 34px); justify-content: center; flex-wrap: wrap; }
+.hero { display: grid; justify-items: center; gap: 6px; background: none; border: 0; border-radius: 22px; padding: 8px; color: var(--wood); font-size: clamp(18px, 3vmin, 26px); font-weight: 700; }
+.hero .faces { display: flex; align-items: flex-end; height: clamp(110px, 24vmin, 200px); }
+.hero img { height: 100%; filter: drop-shadow(0 8px 10px #0003); transition: transform .2s; }
+.hero .faces img + img { margin-inline-start: -18%; }
 .hero:hover img, .hero:focus-visible img { transform: translateY(-8px) rotate(-3deg); }
+.hero.last { background: #ffd36b55; outline: 3px dashed var(--wood); }
+
+.who { position: absolute; top: calc(14px + var(--safe-t)); right: 92px; }
+.bubble {
+  position: absolute; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+  background: var(--paper); border: 3px solid var(--wood); border-radius: 22px; padding: 6px 16px; font-size: 24px; font-weight: 700;
+  box-shadow: 0 4px 0 var(--wood); animation: pop-in .35s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.toast {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%); padding: 12px 26px; border-radius: 30px;
+  background: var(--lamp); border: 4px solid var(--wood); box-shadow: 0 6px 0 var(--wood); font-size: clamp(22px, 4vmin, 32px); font-weight: 700;
+  animation: pop-in .45s cubic-bezier(.2, 1.6, .4, 1) both; pointer-events: none;
+}
+.arrow {
+  position: absolute; width: 74px; height: 74px; transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none;
+  background: var(--paper); border: 3px solid var(--wood); border-radius: 50%; box-shadow: 0 4px 0 var(--wood);
+}
+.arrow img { height: 52px; }
+.arrow span { position: absolute; inset: -14px; display: grid; place-items: center; justify-items: end; font-size: 26px; color: var(--wood); }
+.keys { position: absolute; bottom: calc(18px + var(--safe-b)); left: 14px; display: grid; gap: 6px; font-size: 16px; font-weight: 700; }
+.keys span { background: var(--paper); border: 2px solid var(--wood); border-radius: 14px; padding: 4px 10px; }
 
 .visit-card {
   width: min(960px, 100%); max-height: 100%; overflow: auto; background: var(--paper); border-radius: 28px; border: 4px solid var(--wood);

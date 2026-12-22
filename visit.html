@@ -4,55 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17112e">
-<meta name="description" content="אמיל ונור מטיילים בבית ומבקרים את המפלצות של נור, כל אחת בבית שלה.">
+<meta name="description" content="אמיל ונור, קטנטנים בבית של ענקים, מטיילים ופוגשים את המפלצות של נור, כל אחת בבית שלה.">
 <title>אמיל ונור מבקרים מפלצות</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kids/visit.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
   <main id="stage">
-    <canvas id="view" aria-label="הבית של אמיל ונור בתלת־ממד. לוחצים על הרצפה כדי ללכת, ועל מפלצת כדי לבקר אותה."></canvas>
+    <canvas id="view" aria-label="הבית של אמיל ונור, גדול כמו בית של ענקים. לוחצים על הרצפה כדי ללכת, ועל מפלצת כדי לבקר אותה."></canvas>
 
     <a class="hud-btn home" href="index.html#/living" aria-label="חזרה לסלון">
       <svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20v19h9v-11h6v11h9V20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
     </a>
+    <button class="hud-btn who" id="whoBtn" aria-label="לבחור מי משחק">
+      <svg viewBox="0 0 48 48"><circle cx="17" cy="15" r="7" fill="currentColor"/><circle cx="32" cy="18" r="6" fill="currentColor"/><path d="M5 41c0-9 5-14 12-14s12 5 12 14M24 41c1-8 4-12 9-12s9 4 10 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+    </button>
     <div class="counter" aria-live="polite"><span class="star">★</span><span id="count">0 / 45</span></div>
     <button class="hud-btn swap" id="swapBtn" aria-label="להחליף בין אמיל לנור" hidden><img id="swapImg" alt=""></button>
+
+    <div id="bubble" class="bubble" hidden></div>
+    <div id="arrow" class="arrow" hidden><img id="arrowImg" alt=""><span>➜</span></div>
+    <div id="toast" class="toast" hidden>נוספה מדבקה לספר!</div>
+    <div id="keys" class="keys" hidden></div>
 
     <div id="pick" class="overlay">
       <div class="pick-card">
         <h1>מי יוצא לבקר מפלצות?</h1>
         <div class="pick-row">
-          <button class="hero" data-hero="nur"><img src="kids/assets/avatars/nur_stand.webp" alt=""><span>נור</span></button>
-          <button class="hero" data-hero="emil"><img src="kids/assets/avatars/emil_stand.webp" alt=""><span>אמיל</span></button>
+          <button class="hero" data-mode="nur"><span class="faces"><img src="kids/assets/avatars/nur_stand.webp" alt=""></span><span>נור לבד</span></button>
+          <button class="hero" data-mode="emil"><span class="faces"><img src="kids/assets/avatars/emil_stand.webp" alt=""></span><span>אמיל לבד</span></button>
+          <button class="hero" data-mode="together"><span class="faces"><img src="kids/assets/avatars/nur_stand.webp" alt=""><img src="kids/assets/avatars/emil_stand.webp" alt=""></span><span>נור ואמיל יחד</span></button>
+          <button class="hero" data-mode="two"><span class="faces"><img src="kids/assets/avatars/nur_stand.webp" alt=""><img src="kids/assets/avatars/emil_stand.webp" alt=""></span><span>שני שחקנים</span></button>
         </div>
       </div>
     </div>
 
-    <div id="card" class="overlay" hidden>
-      <article class="visit-card" role="dialog" aria-labelledby="cardName">
-        <img id="cardArt" alt="">
-        <div class="visit-body">
-          <h2 id="cardName"></h2>
-          <p id="cardText"></p>
-          <div class="visit-actions">
-            <button class="hud-btn" id="cardPlay" aria-label="להאזנה לסיפור"><svg viewBox="0 0 48 48"><path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor"/><path d="M32 17c3 4 3 10 0 14M37 12c6 7 6 17 0 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
-            <button class="hud-btn" id="cardClose" aria-label="להמשיך לטייל"><svg viewBox="0 0 48 48"><path d="m10 25 9 9 19-20" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          </div>
-        </div>
-      </article>
-    </div>
-
-    <div id="load" class="overlay"><b>בונים את הבית…</b></div>
+    <div id="load" class="overlay"><b>בונים את בית הענקים…</b></div>
   </main>
 
   <script src="house-homes.js"></script>
   <script src="house/scene.js"></script>
-  <script src="house/three.min.js"></script>
   <script src="monster-stories.js"></script>
   <script src="kids/data.js"></script>
-  <script src="kids/visit.js"></script>
+  <script src="media/ar/monsters.js"></script>
+  <script src="media/ar/cues.js"></script>
+  <script src="media/ar/acts.js"></script>
+  <script type="module" src="kids/visit.js"></script>
 </body>
 </html>
