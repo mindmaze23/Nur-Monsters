@@ -4,6 +4,7 @@
 // const actor = createActor({ THREE, root, model, clips, voice, analyser, cues, acts, height });
 // actor.update(dt) every frame. The script follows voice.currentTime, so restarting the voice restarts the acting.
 // actor.setAnalyser(node) hands it the analyser later: browsers start Web Audio only after a touch.
+// actor.setVoice(voice, analyser, cues) switches to another recording of the monologue (the one to Emil).
 //
 // - root: the group the monster stands in; effects are added to it, in its units.
 // - model: the loaded scene (gltf.scene). clips: gltf.animations. Models rigged by tools/ar/rig.py carry the
@@ -54,13 +55,19 @@ export function createActor({ THREE, root, model, clips = [], voice, analyser = 
   }
 
   // The script as a timeline of single events.
-  const events = [];
-  for (const a of acts) {
-    const start = (cues[a.at] ?? 0) + (a.after || 0);
-    for (let i = 0; i < (a.times || 1); i++) events.push({ t: start + i * (a.every || 0.5), move: a.move, fx: a.fx });
+  let events = [];
+  function script() {
+    events = [];
+    for (const a of acts) {
+      const start = (cues[a.at] ?? 0) + (a.after || 0);
+      for (let i = 0; i < (a.times || 1); i++) events.push({ t: start + i * (a.every || 0.5), move: a.move, fx: a.fx });
+    }
+    events.sort((a, b) => a.t - b.t);
   }
-  events.sort((a, b) => a.t - b.t);
+  script();
   let next = 0, lastT = 0;
+  // Another recording of the same monologue (the one to Emil): its own voice, analyser and sentence times.
+  const setVoice = (v, node, times) => { voice = v; analyser = node ?? null; cues = times || cues; script(); next = 0; lastT = 0; };
 
   const wave = new Float32Array(1024);
   let level = 0;
@@ -131,7 +138,7 @@ export function createActor({ THREE, root, model, clips = [], voice, analyser = 
     }
   }
 
-  return { update, play, setAnalyser, burst: (name, n) => fx.burst(name, n || 12, model) };
+  return { update, play, setAnalyser, setVoice, burst: (name, n) => fx.burst(name, n || 12, model) };
 }
 
 /* ---------------- effects: drawn sprites that burst out of the monster and fall away ---------------- */

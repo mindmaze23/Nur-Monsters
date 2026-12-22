@@ -332,7 +332,10 @@ const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
   const ar = !!AR_MONSTERS[nn];
   const voice = new Audio(ar ? `media/ar/${nn}.mp3` : (MONSTER_STORIES[id]?.voice ? MONSTER_STORIES[id].voice + AUDIO_V : ""));
   voice.preload = "none";
-  const m = { id, nn, room, home, floor, root, sticker, ring, ar, voice, high: home.y > HIGH, model: null, actor: null, loading: false, cool: false, phase: Math.random() * 6 };
+  // A monologue that calls Nur by name has a second recording to Emil, played when he is the one visiting.
+  const toEmil = ar && AR_MONSTERS[nn].emil ? new Audio(`media/ar/emil/${nn}.mp3`) : null;
+  if (toEmil) toEmil.preload = "none";
+  const m = { id, nn, room, home, floor, root, sticker, ring, ar, voice, voices: { nur: voice, emil: toEmil || voice }, high: home.y > HIGH, model: null, actor: null, loading: false, cool: false, phase: Math.random() * 6 };
   // The sticker's actor starts once the picture has its real shape (the actor keeps the size it starts with).
   mat.map = texLoader.load(`kids/assets/m/${nn}/sticker.webp${ASSET_V}`, t => {
     sticker.scale.set(MONSTER_H * t.image.width / t.image.height, MONSTER_H, 1);
@@ -386,6 +389,11 @@ function beginTalk() {
   show.step = "talk";
   $("#bubble").textContent = nameOf(m.id);
   $("#bubble").hidden = false;
+  const v = m.voices[show.kid.name] || m.voices.nur;
+  if (m.voice !== v) {
+    m.voice = v;
+    m.actor?.setVoice(v, null, AR_CUES[v === m.voices.nur ? m.nn : `${m.nn}-emil`] || []);
+  }
   m.actor?.setAnalyser(analyse(m.voice));
   music.volume = .05;
   m.voice.currentTime = 0;

@@ -59,20 +59,36 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
 #flash.go { animation: flash .35s ease-out; }
 @keyframes flash { from { opacity: .9; } to { opacity: 0; } }
 #missing { display: grid; place-items: center; height: 100%; text-align: center; padding: 24px; font-size: 24px; }
-#help { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: #1d1430cc; }
-#help .box {
+#help, #whoPick { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: #1d1430cc; }
+#help .box, #whoPick .box {
   max-width: 420px; width: 100%; background: var(--paper); color: var(--wood); border: 4px solid var(--wood);
   border-radius: 28px; padding: 22px 20px; text-align: center; font-size: 20px; line-height: 1.5; box-shadow: 0 8px 0 var(--wood);
 }
 #help p { margin: 0 0 16px; }
 #help .row { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 #help a.big { text-decoration: none; justify-content: center; }
+/* Who is meeting the monster: Nur or Emil (a monologue that calls him by name has a recording for each). */
+.who-row { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+.who-row button, .who-pick button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px 4px 6px; border-radius: 30px;
+  background: #ffffff22; color: var(--paper); border: 3px solid transparent; font-size: 18px; font-weight: 700;
+}
+.who-row button[aria-pressed="true"] { background: var(--lamp); color: var(--wood); border-color: var(--wood); }
+.who-row img { height: 38px; }
+.who-pick { display: flex; justify-content: center; gap: 18px; }
+.who-pick button { flex-direction: column; padding: 10px 16px; background: #fff; color: var(--wood); border-color: var(--wood); font-size: 22px; border-radius: 22px; }
+.who-pick img { height: 120px; }
 #help small { display: block; margin-top: 14px; font-size: 12px; opacity: .6; direction: ltr; }
 </style>
 </head>
 <body>
 <main id="stage">
-  <header><h1 id="name"></h1><p id="where"></p></header>
+  <header><h1 id="name"></h1><p id="where"></p>
+    <div class="who-row" id="whoRow" hidden>
+      <button data-who="nur" aria-pressed="false"><img src="kids/assets/avatars/nur_stand.webp" alt="">נור</button>
+      <button data-who="emil" aria-pressed="false"><img src="kids/assets/avatars/emil_stand.webp" alt="">אמיל</button>
+    </div>
+  </header>
   <model-viewer id="mv" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="20deg" shadow-intensity="1"
     exposure="1.05" autoplay animation-name="idle" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto" alt="">
     <button slot="ar-button" hidden></button>
@@ -93,6 +109,16 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
     <button class="shot" id="recBtn" aria-label="לצלם וידאו"><span class="dot"></span></button>
   </div>
   <div id="flash"></div>
+</div>
+
+<div id="whoPick" hidden>
+  <div class="box">
+    <p id="whoAsk"></p>
+    <div class="who-pick">
+      <button data-who="nur"><img src="kids/assets/avatars/nur_stand.webp" alt="">נור</button>
+      <button data-who="emil"><img src="kids/assets/avatars/emil_stand.webp" alt="">אמיל</button>
+    </div>
+  </div>
 </div>
 
 <div id="help" hidden>
@@ -116,6 +142,7 @@ import { createActor } from "./kids/act.js";
 // Each monster's QR sticker links here as ar.html#m09. The monster shows in 3D, tells its own story in
 // its own voice, and can stand on the sticker itself or on the floor of the room.
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 // Stickers link to #mNN; ?m=NN is the same, for the "open in Chrome" link (an Android intent cannot carry a #).
 const id = (/^#m(\d{2})$/.exec(location.hash) || [])[1] || (/^\d{2}$/.exec(new URLSearchParams(location.search).get("m")) || [])[0];
 const monster = MONSTERS.find(m => m.id === Number(id));
@@ -139,7 +166,21 @@ try {
   if (!seen.includes(monster.id)) { seen.push(monster.id); localStorage.setItem(KEY, JSON.stringify(seen)); }
 } catch { /* private mode: nothing to remember */ }
 
-const voice = new Audio(files.voice);
+// Who is meeting it: a monologue that calls Nur by name has a second recording to Emil (media/ar/emil). The phone
+// remembers the answer, asked the first time such a monster comes out.
+const toEmil = !!AR_MONSTERS[id].emil, WHO = "nur-kids.ar-who";
+let who = (() => { try { return localStorage.getItem(WHO); } catch { return null; } })();
+const voiceFor = w => (w === "emil" && toEmil ? `media/ar/emil/${id}.mp3` : files.voice);
+const cuesFor = w => AR_CUES[w === "emil" && toEmil ? `${id}-emil` : id] || [];
+let cardActor = null;
+const voice = new Audio(voiceFor(who));
+function setWho(w) {
+  who = w;
+  try { localStorage.setItem(WHO, w); } catch { /* private mode: asked again next time */ }
+  for (const b of $$("#whoRow button")) b.setAttribute("aria-pressed", String(b.dataset.who === w));
+  if (!voice.src.endsWith(voiceFor(w))) { voice.pause(); voice.src = voiceFor(w); }
+  cardActor?.setVoice(voice, graph?.analyser, cuesFor(w));
+}
 // One Web Audio graph for the voice, made on the first touch: the speaker, the analyser the acting follows,
 // and the track that goes into videos. An <audio> can be routed into Web Audio only once.
 let graph = null;
@@ -160,8 +201,16 @@ const pose = name => { if (mv.availableAnimations?.includes(name)) { mv.animatio
 voice.addEventListener("play", () => pose("talk"));
 for (const ev of ["pause", "ended"]) voice.addEventListener(ev, () => pose("idle"));
 $("#listen").addEventListener("click", speak);
-// Browsers only let sound start after a touch, so the first touch anywhere starts the monster talking.
-addEventListener("pointerdown", () => { if (voice.paused && voice.currentTime === 0) speak(); }, { once: true });
+// Browsers only let sound start after a touch, so the first touch anywhere starts the monster talking (unless the
+// touch is choosing who is listening: that choice starts it).
+addEventListener("pointerdown", () => { if ($("#whoPick").hidden && voice.paused && voice.currentTime === 0) speak(); }, { once: true });
+if (toEmil) {
+  $("#whoRow").hidden = false;
+  for (const b of $$("#whoRow button")) b.addEventListener("click", () => { setWho(b.dataset.who); speak(); });
+  for (const b of $$("#whoPick button")) b.addEventListener("click", () => { $("#whoPick").hidden = true; setWho(b.dataset.who); speak(); });
+  if (who) setWho(who);
+  else { $("#whoAsk").textContent = `מי בא לפגוש את ${monster.name}?`; $("#whoPick").hidden = false; }
+}
 
 /* ---------- on the floor: WebXR or Scene Viewer, which on Android only work in Chrome with ARCore ---------- */
 // QR scanners and phone cameras often open links in their own browser, where floor AR silently does nothing
@@ -248,8 +297,8 @@ $("#onCard").addEventListener("click", async () => {
   holder.add(model);
   anchor.group.add(holder);
   // It acts out its monologue: talks with its voice, and bows, hops or throws stars on cue (kids/act.js).
-  const actor = createActor({ THREE, root: holder, model, clips: gltf.animations, voice, analyser: audio().analyser,
-    cues: AR_CUES[id] || [], acts: AR_ACTS[id] || [], height: 1.25 });
+  const actor = cardActor = createActor({ THREE, root: holder, model, clips: gltf.animations, voice, analyser: audio().analyser,
+    cues: cuesFor(who), acts: AR_ACTS[id] || [], height: 1.25 });
   const clock = new THREE.Clock();
   let found = 0;
   anchor.onTargetFound = () => { found = performance.now(); $("#arHint").textContent = `שלום, ${monster.name}!`; speak(); };

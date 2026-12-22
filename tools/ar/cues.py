@@ -1,6 +1,7 @@
 """Find when each sentence of an AR monologue starts, so kids/act.js can time the monster's moves to its words.
 
 Run from the repository root:  python tools/ar/cues.py 32 35 30
+With --emil it times the Emil recordings instead (media/ar/emil/NN.mp3, the `emil` text), as AR_CUES["NN-emil"].
 For each monster it splits the monologue in media/ar/monsters.js into sentences, estimates when each one starts
 from its length (the voice speaks at a steady pace), and snaps each estimate to the nearest real pause that
 ffmpeg's silencedetect finds in media/ar/NN.mp3. The result, one start time in seconds per sentence, goes to
@@ -45,10 +46,12 @@ def load():
 
 monologues = open("media/ar/monsters.js", encoding="utf-8").read()
 cues = load()
-for mid in sys.argv[1:]:
-    text = re.search(rf'"{mid}": \{{\s*voice: "[^"]*",\s*monologue: "([^"]*)"', monologues).group(1)
+emil = "--emil" in sys.argv
+for mid in [a for a in sys.argv[1:] if a != "--emil"]:
+    entry = re.search(rf'"{mid}": \{{\s*voice: "[^"]*",\s*monologue: "([^"]*)"(?:,\s*emil: "([^"]*)")?', monologues)
+    text = entry.group(2) if emil else entry.group(1)
     sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", text) if s.strip()]
-    pauses, begin, finish = listen(f"media/ar/{mid}.mp3")
+    pauses, begin, finish = listen(f"media/ar/emil/{mid}.mp3" if emil else f"media/ar/{mid}.mp3")
     weights = [weight(s) for s in sentences]
     total, done, times = sum(weights), 0, []
     for w in weights:
@@ -59,7 +62,7 @@ for mid in sys.argv[1:]:
         t = near if abs(near - guess) <= SNAP else max(guess, after)
         times.append(round(t, 2))
         done += w
-    cues[mid] = times
+    cues[f"{mid}-emil" if emil else mid] = times
     print(f"\n{mid}: speech {begin:.2f}-{finish:.2f}s, {len(pauses)} pauses")
     for i, (t, s) in enumerate(zip(times, sentences)):
         print(f"  [{i}] {t:6.2f}s  {s}")
