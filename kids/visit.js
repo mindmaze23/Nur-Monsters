@@ -189,8 +189,17 @@ const roomAt = (x, z) => ROOMS.reduce((a, r) => Math.hypot(r.x - x, r.z - z) < M
 /* ---------------- the brothers ---------------- */
 const texLoader = new THREE.TextureLoader();
 const tex = url => { const t = texLoader.load(url); t.colorSpace = THREE.SRGBColorSpace; return t; };
-function makeKid(name, height, standAspect, walkAspect) {
-  const frames = { stand: tex(`kids/assets/avatars/${name}_stand.webp`), walk: tex(`kids/assets/avatars/${name}_walk.webp`) };
+// Each brother is drawn from the front (stand), the side (walk) and the back (back_stand, back_walk); the picture
+// shown depends on which way he faces compared with the camera. Every picture is 640 pixels tall.
+const VIEWS = ["stand", "walk", "back_stand", "back_walk"];
+function makeKid(name, height) {
+  const aspects = {};
+  const frames = Object.fromEntries(VIEWS.map(v => {
+    const t = texLoader.load(`kids/assets/avatars/${name}_${v}.webp${ASSET_V}`, t => { aspects[v] = t.image.width / t.image.height; });
+    t.colorSpace = THREE.SRGBColorSpace;
+    aspects[v] = .4;
+    return [v, t];
+  }));
   const mat = new THREE.SpriteMaterial({ map: frames.stand, transparent: true, alphaTest: .05 });
   const sprite = new THREE.Sprite(mat);
   sprite.center.set(.5, 0);
@@ -201,10 +210,10 @@ function makeKid(name, height, standAspect, walkAspect) {
   const mark = new THREE.Mesh(new THREE.RingGeometry(.34, .44, 32), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: .9, depthWrite: false }));
   mark.rotation.x = -Math.PI / 2; mark.visible = false;
   scene.add(sprite, shadow, mark);
-  return { name, height, aspects: { stand: standAspect, walk: walkAspect }, frames, mat, sprite, shadow, mark,
+  return { name, height, aspects, frames, mat, sprite, shadow, mark,
     pos: new THREE.Vector3(), path: [], facing: 1, moving: false, t: 0, trail: [], on: true, movedAt: 0, heading: .5 };
 }
-const kids = { nur: makeKid("nur", 1.05, 204 / 640, 290 / 640), emil: makeKid("emil", 1.38, 191 / 640, 282 / 640) };
+const kids = { nur: makeKid("nur", 1.05), emil: makeKid("emil", 1.38) };
 const other = k => kids[k.name === "nur" ? "emil" : "nur"];
 let mode = null;        // "nur" | "emil" | "together" | "two"
 let hero = null;        // the brother that keys and taps move (in "two", the one picked by touch)
@@ -214,11 +223,26 @@ function drawKid(k, dt) {
   k.sprite.visible = k.shadow.visible = k.on;
   if (!k.on) { k.mark.visible = false; return; }
   k.t += dt;
-  const frame = k.moving && Math.floor(k.t / .2) % 2 === 0 ? "walk" : "stand";
+  // Which way he faces on screen: away from the camera (his back), across it (his side) or towards it (his front).
+  const fx = -Math.sin(k.heading), fz = -Math.cos(k.heading);
+  const cx = camera.position.x - k.pos.x, cz = camera.position.z - k.pos.z, cl = Math.hypot(cx, cz) || 1;
+  const toCam = (fx * cx + fz * cz) / cl;                         // 1 = faces the camera, -1 = his back to it
+  const across = fx * Math.cos(theta) - fz * Math.sin(theta);      // along the camera's right
+  const step = k.moving ? Math.floor(k.t / .2) % 4 : 0;           // a four-beat stride: walk, stand, walk, stand
+  let frame, flip = 1;
+  if (toCam < -.45) {
+    // From behind: the walking picture and its mirror take turns, a step with each foot.
+    frame = step % 2 === 0 && k.moving ? "back_walk" : "back_stand";
+    if (frame === "back_walk" && step === 2) flip = -1;
+  } else if (toCam > .45 && !k.moving) {
+    frame = "stand";
+  } else {
+    // Across the screen (or walking towards the camera): the side picture, turned the way he goes.
+    frame = k.moving && step % 2 === 0 ? "walk" : (toCam < 0 ? "back_stand" : "stand");
+    if (frame === "walk") flip = across >= 0 ? 1 : -1;
+  }
   if (k.mat.map !== k.frames[frame]) { k.mat.map = k.frames[frame]; k.mat.needsUpdate = true; }
   const bob = k.moving ? Math.abs(Math.sin(k.t * 15)) * .05 : 0;
-  // The walking picture faces right; turn it around when the step goes left on screen.
-  const flip = frame === "walk" ? k.facing : 1;
   k.sprite.scale.set(k.height * k.aspects[frame] * flip, k.height, 1);
   k.sprite.position.set(k.pos.x, bob, k.pos.z);
   k.shadow.position.set(k.pos.x, .02, k.pos.z);
