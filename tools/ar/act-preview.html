@@ -89,7 +89,7 @@ holder.add(model); scene.add(holder);
 const sim = new URLSearchParams(location.search).has("sim") ? { currentTime: 0, paused: false, ended: false } : null;
 const actor = createActor({ THREE, root: holder, model, clips: gltf.animations, voice: sim || voice, cues: AR_CUES[id], acts: AR_ACTS[id], height: 1.25 });
 window.__preview = {
-  voice, actor, clips: gltf.animations.map(c => c.name),
+  voice, actor, model, clips: gltf.animations.map(c => c.name),
   // Step the stand-in voice from its current time to t seconds at 30 fps, then draw one frame.
   at(t) { while (sim.currentTime < t) { sim.currentTime += 1 / 30; actor.update(1 / 30); } renderer.render(scene, camera); return sim.currentTime; },
 };

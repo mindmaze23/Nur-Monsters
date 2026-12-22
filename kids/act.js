@@ -8,6 +8,7 @@
 // - root: the group the monster stands in; effects are added to it, in its units.
 // - model: the loaded scene (gltf.scene). clips: gltf.animations. Models rigged by tools/ar/rig.py carry the
 //   moves idle, talk, bow, hop, spin and shake; a model without them gets the same moves by moving it whole.
+//   A rig with a mouth also has the bones "jaw" and "lip": the mouth opens and shuts with the voice.
 // - voice: the <audio> of the monologue. analyser: a Web Audio AnalyserNode fed by it (optional).
 // - cues: when each sentence starts, in seconds (media/ar/cues.js). acts: the monster's script (media/ar/acts.js):
 //   [{ at: sentence, after: seconds, move: "bow", fx: "stars", times: 3, every: 0.45 }].
@@ -31,6 +32,12 @@ export function createActor({ THREE, root, model, clips = [], voice, analyser = 
       oneShot = null;
     });
   }
+
+  // The mouth: the jaw drops by its "drop" (set by tools/ar/rig.py) and the lip lifts a third of that.
+  const jaw = model.getObjectByName("jaw"), lip = model.getObjectByName("lip");
+  const drop = jaw?.userData?.drop || 0;
+  const jawY = jaw?.position.y, lipY = lip?.position.y;
+  let open = 0;
 
   // Unrigged models move whole; keep their rest pose to return to.
   const rest = { y: model.position.y, ry: model.rotation.y, rx: model.rotation.x, s: model.scale.clone() };
@@ -83,6 +90,13 @@ export function createActor({ THREE, root, model, clips = [], voice, analyser = 
       talk.setEffectiveWeight(oneShot ? level * 0.3 : level);
       idle.setEffectiveWeight(1);
       mixer.update(dt);
+      if (jaw && drop) {
+        // Opens fast on a syllable and shuts a little slower, ignoring breath-level noise.
+        const want = Math.max(0, Math.min(1, (loudness() - 0.08) * 1.8));
+        open += (want - open) * Math.min(1, dt * (want > open ? 30 : 16));
+        jaw.position.y = jawY - drop * open;
+        lip.position.y = lipY + drop / 3 * open;
+      }
     } else {
       // Whole-model talking: a little hop and squash with the voice.
       const k = Math.abs(Math.sin(performance.now() / 110)) * level;

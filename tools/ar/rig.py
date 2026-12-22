@@ -71,7 +71,28 @@ def centre_at(t):
     return Vector((sum(v.x for v in band) / len(band), sum(v.y for v in band) / len(band), t * H))
 
 
-# Armature: root -> spine1 -> spine2 -> spine3 -> head.
+# Optional mouth: MOUTH="x,z,w,h" is the centre and size of the painted mouth, as shares of the height, read off a
+# front view (feet at 0, the face looking at the camera). It adds two small bones under the head, "jaw" for the lower
+# lip and "lip" for the upper one, weighted to the front of the face around the mouth. kids/act.js moves them with the
+# loudness of the voice: the jaw drops by its "drop" (stored on the bone, in model units), the lip lifts a third of
+# that, and the painted mouth between them stretches open. Bones cost almost nothing in the file, unlike a shape key.
+mouth = None
+if os.environ.get("MOUTH"):
+    mx, mz, mw, mh = (float(v) * H for v in os.environ["MOUTH"].split(","))
+    mouth = {"x": mx, "z": mz, "w": mw, "h": mh, "front": centre_at(mz / H).y, "drop": max(0.45 * mh, min(0.035 * H, 1.2 * mh))}   # a tiny mouth opens only a little more than its own height
+
+
+def mouth_pull(v):
+    """How much a vertex follows the jaw or the lip (0..1), and which of the two."""
+    if not mouth or v.y > mouth["front"]:
+        return 0.0, None
+    dx = (v.x - mouth["x"]) / (0.75 * mouth["w"])
+    dz = (v.z - mouth["z"]) / (1.8 * mouth["h"] + 0.04 * H)
+    f = max(0.0, 1 - dx * dx - dz * dz) ** 2
+    return min(f, 0.9), ("jaw" if v.z < mouth["z"] else "lip")
+
+
+# Armature: root -> spine1 -> spine2 -> spine3 -> head (-> jaw, lip).
 arm_data = bpy.data.armatures.new("rig")
 arm = bpy.data.objects.new("rig", arm_data)
 bpy.context.scene.collection.objects.link(arm)
@@ -89,9 +110,17 @@ for i, b in enumerate(BONES):
     bone.parent = parent
     bone.use_connect = i > 0
     parent = bone
+if mouth:
+    for bone_name in ("jaw", "lip"):
+        bone = eb.new(bone_name)
+        bone.head = Vector((mouth["x"], mouth["front"], mouth["z"]))
+        bone.tail = bone.head + Vector((0, 0, 0.05 * H))
+        bone.parent = parent
 bpy.ops.object.mode_set(mode="OBJECT")
+if mouth:
+    arm_data.bones["jaw"]["drop"] = mouth["drop"]
 
-for b in BONES:
+for b in BONES + (["jaw", "lip"] if mouth else []):
     obj.vertex_groups.new(name=b)
 for v in obj.data.vertices:
     t = v.co.z / H
@@ -100,10 +129,13 @@ for v in obj.data.vertices:
         a = -1e9 if i == 0 else JOINTS[i]
         z = 1e9 if i == len(BONES) - 1 else JOINTS[i + 1]
         ws.append(max(0.0, min(t + BLEND, z) - max(t - BLEND, a)) / (2 * BLEND))
-    s = sum(ws) or 1
+    pull, lip_bone = mouth_pull(v.co)
+    s = (sum(ws) or 1) / (1 - pull)
     for i, w in enumerate(ws):
         if w > 0:
             obj.vertex_groups[BONES[i]].add([v.index], w / s, "REPLACE")
+    if pull:
+        obj.vertex_groups[lip_bone].add([v.index], pull, "REPLACE")
 obj.parent = arm
 obj.modifiers.new("rig", "ARMATURE").object = arm
 
@@ -120,6 +152,8 @@ def action(act_name, length, keys):
     arm.animation_data.action = act
     for f, bones in sorted(keys.items()):
         for p in pb:
+            if p.name in ("jaw", "lip"):
+                continue   # the mouth is moved by kids/act.js, with the voice
             k = bones.get(p.name, {})
             p.rotation_euler = [math.radians(a) for a in k.get("rot", (0, 0, 0))]
             p.location = [a * H for a in k.get("loc", (0, 0, 0))]
@@ -168,7 +202,8 @@ bpy.ops.object.select_all(action="DESELECT")
 obj.select_set(True)
 arm.select_set(True)
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_animations=True,
-                          export_animation_mode="ACTIONS", export_skins=True, export_apply=False)
+                          export_animation_mode="ACTIONS", export_skins=True, export_apply=False,
+                          export_extras=True)
 
 if prev:
     os.makedirs(prev, exist_ok=True)
@@ -192,4 +227,18 @@ if prev:
         scene.frame_set(frame)
         scene.render.filepath = os.path.join(prev, f"{name}-{act_name}.png")
         bpy.ops.render.render(write_still=True)
+    if mouth:
+        # Mouth wide open, straight from the front: the bones point up, so their own Y is up.
+        arm.animation_data.action = None
+        for p in pb:   # back to the rest pose: the hop preview left the monster in the air
+            p.location, p.rotation_euler, p.scale = (0, 0, 0), (0, 0, 0), (1, 1, 1)
+        cam.location = (0, -3.0 * H, mouth["z"])
+        cam.rotation_euler = (math.radians(90), 0, 0)
+        cam.data.ortho_scale = 0.6 * H
+        for state, k in (("shut", 0), ("open", 1)):
+            arm.pose.bones["jaw"].location = (0, -mouth["drop"] * k, 0)
+            arm.pose.bones["lip"].location = (0, mouth["drop"] / 3 * k, 0)
+            bpy.context.view_layer.update()
+            scene.render.filepath = os.path.join(prev, f"{name}-mouth-{state}.png")
+            bpy.ops.render.render(write_still=True)
 print("RIGGED", name, "height", round(H, 3), "vertices", len(obj.data.vertices))
