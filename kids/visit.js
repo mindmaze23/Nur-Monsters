@@ -142,6 +142,8 @@ const contains = (b, p, pad) => ["x", "y", "z"].every(k => p[k] > b.min[k] + pad
 // sofa's chaise is two metres tall and would otherwise shut the living room.
 const inside = (x, z) => (x > .18 && x < 11.82 && z > .18 && z < 12.7) || (x > 5.48 && x < 11.82 && z >= 12.7 && z < 16.22) || (x > 8.18 && x < 9.82 && z >= 16.22 && z < 17.72);
 const MARGIN = .3;         // half a brother's width, in giant-house metres
+// The sofa is left to the walking map: whole, its chaise would meet the TV cabinet and shut the living room.
+const OPEN = /^Sofa base/;
 const CELL = .25, NX = Math.ceil(12.2 * GIANT / CELL), NZ = Math.ceil(18.1 * GIANT / CELL);
 const cellOf = (x, z) => [Math.max(0, Math.min(NX - 1, Math.floor(x / CELL))), Math.max(0, Math.min(NZ - 1, Math.floor(z / CELL)))];
 const blocked = new Uint8Array(NX * NZ);
@@ -151,9 +153,27 @@ const block = (x0, z0, x1, z1) => {
 };
 for (const s of solid) if (s.wall && s.min.y < 1.5 && s.max.y > .4) block(s.min.x, s.min.z, s.max.x, s.max.z);
 for (const c of DATA.colliders) block(c[0] * GIANT, c[1] * GIANT, c[2] * GIANT, c[3] * GIANT);
+// Every other piece of furniture a brother would bump into too (a pot, a chair leg), but not what he walks under (a
+// table top) or over (a rug), nor the few things the walking map leaves open on purpose (OPEN).
+for (const s of solid) if (!s.wall && s.min.y < 1.1 && s.max.y > .3 && !OPEN.test(s.n)) block(s.min.x, s.min.z, s.max.x, s.max.z);
 const free = (x, z) => x >= 0 && z >= 0 && x < NX * CELL && z < NZ * CELL && inside(x / GIANT, z / GIANT) && !blocked[cellOf(x, z)[0] + cellOf(x, z)[1] * NX];
 const walk = new Uint8Array(NX * NZ);
 for (let ix = 0; ix < NX; ix++) for (let iz = 0; iz < NZ; iz++) walk[ix + iz * NX] = free((ix + .5) * CELL, (iz + .5) * CELL) ? 1 : 0;
+// Pockets of floor nobody can get to (behind a shelf, between a sofa and a wall) are not floor at all: a circle is
+// never put there. Whatever the flood from the brothers' start does not reach is taken out.
+{
+  const [sx, sz] = cellOf(6.3 * GIANT, 7.2 * GIANT), seen = new Uint8Array(NX * NZ), q = [sx + sz * NX];
+  seen[q[0]] = 1;
+  while (q.length) {
+    const i = q.pop(), x = i % NX, z = (i - x) / NX;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz, j = nx + nz * NX;
+      if (nx >= 0 && nz >= 0 && nx < NX && nz < NZ && walk[j] && !seen[j]) { seen[j] = 1; q.push(j); }
+    }
+  }
+  for (let i = 0; i < walk.length; i++) walk[i] &= seen[i];
+}
+const reachable = (x, z) => { const [a, b] = cellOf(x, z); return free(x, z) && !!walk[a + b * NX]; };
 function nearestFree(ix, iz) {
   for (let r = 0; r < 40; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
     if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
@@ -304,7 +324,7 @@ const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
   const floor = new THREE.Vector3(home.x, 0, home.z);
   // Floor circles stay on walkable ground, so a brother can always reach one.
   const near = nearestFree(...cellOf(floor.x, floor.z));
-  if (near && !free(floor.x, floor.z)) floor.set((near[0] + .5) * CELL, 0, (near[1] + .5) * CELL);
+  if (near && !reachable(floor.x, floor.z)) floor.set((near[0] + .5) * CELL, 0, (near[1] + .5) * CELL);
   // A home pressed against something tall (the fridge door, a wardrobe) would cut the monster through it: it is
   // moved out, the shortest way, until it stands clear in front of it.
   for (const s of solid) {
@@ -335,7 +355,7 @@ const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
   // A monologue that calls Nur by name has a second recording to Emil, played when he is the one visiting.
   const toEmil = ar && AR_MONSTERS[nn].emil ? new Audio(`media/ar/emil/${nn}.mp3`) : null;
   if (toEmil) toEmil.preload = "none";
-  const m = { id, nn, room, home, floor, root, sticker, ring, ar, voice, voices: { nur: voice, emil: toEmil || voice }, high: home.y > HIGH, model: null, actor: null, loading: false, cool: false, phase: Math.random() * 6 };
+  const m = { id, nn, room, home, floor, root, sticker, ring, ar, voice, voices: { nur: voice, emil: toEmil || voice }, high: home.y > HIGH || hidden(home), model: null, actor: null, loading: false, cool: false, phase: Math.random() * 6 };
   // The sticker's actor starts once the picture has its real shape (the actor keeps the size it starts with).
   mat.map = texLoader.load(`kids/assets/m/${nn}/sticker.webp${ASSET_V}`, t => {
     sticker.scale.set(MONSTER_H * t.image.width / t.image.height, MONSTER_H, 1);
@@ -346,6 +366,16 @@ const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
 });
 const byId = new Map(monsters.map(m => [m.id, m]));
 
+// How much of a monster standing at p is inside furniture (a pot's leaves, the bunk bed, the cubbies), from 0 to 1.
+// One more than a quarter in is hidden at home: like a monster up high, it jumps out to meet its visitor.
+function hidden(p) {
+  let n = 0, inn = 0;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 3; k++, n++) {
+    const q = new THREE.Vector3(p.x + (i - 1) * .27, p.y + .25 + j * .27, p.z + (k - 1) * .27);
+    if (solid.some(s => !/Window|glass/i.test(s.n) && contains(s, q, 0))) inn++;
+  }
+  return inn / n > .25;
+}
 // The AR model is loaded when a brother comes near its home, so a phone never holds all of them at once.
 function loadModel(m) {
   m.loading = true;
@@ -378,7 +408,7 @@ function startVisit(m, kid) {
   if (dir.length() < .4) dir.set(-Math.sin(kid.heading), 0, -Math.cos(kid.heading));
   dir.normalize();
   const spot = kid.pos.clone().addScaledVector(dir, 1.7).setY(0);
-  m.land = free(spot.x, spot.z) ? spot : m.floor.clone();
+  m.land = reachable(spot.x, spot.z) ? spot : m.floor.clone();
   show = { m, kid, step: m.high ? "down" : "talk", t: 0, from: m.root.position.clone() };
   for (const k of Object.values(kids)) k.path = [];
   if (!m.high) beginTalk();
@@ -420,7 +450,7 @@ function endTalk() {
 function runVisit(dt) {
   const { m } = show;
   show.t += dt;
-  // A monster from up high hops down to its circle in an arc, and back up when it has finished.
+  // A monster from up high (or hidden in furniture) hops out to its visitor in an arc, and back home when it has finished.
   const arc = (a, b, p) => { const v = a.clone().lerp(b, p); v.y += Math.sin(p * Math.PI) * 1.5; return v; };
   if (show.step === "down") {
     const p = Math.min(1, show.t / .9);
@@ -737,6 +767,13 @@ animate();
 // A test hook: the page state, for checks in a hidden browser.
 // step(seconds) runs frames by hand at 30 fps, for a tab that is not on screen (it gets no animation frames).
 window.__visit = {
+  // Which monster circles cannot be reached from where Nur starts (should be none).
+  unreachable() {
+    const seen = new Uint8Array(NX * NZ), s0 = nearestFree(...cellOf(START.nur[0], START.nur[1])), q = [s0[0] + s0[1] * NX];
+    seen[q[0]] = 1;
+    while (q.length) { const i = q.pop(), x = i % NX, z = (i - x) / NX; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, j = nx + nz * NX; if (nx >= 0 && nz >= 0 && nx < NX && nz < NZ && walk[j] && !seen[j]) { seen[j] = 1; q.push(j); } } }
+    return monsters.filter(m => { const [x, z] = cellOf(m.floor.x, m.floor.z); return !seen[x + z * NX]; }).map(m => m.nn);
+  },
   kids, monsters, get mode() { return mode; }, get show() { return show; }, setMode, startVisit, findPath, camera, solid,
   step(seconds) { for (let i = 0; i < seconds * 30; i++) { simTime += 1 / 30; tick(1 / 30, clock.elapsedTime + simTime); } },
 };

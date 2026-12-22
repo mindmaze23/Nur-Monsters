@@ -1051,4 +1051,6 @@ buildHouse();
 updateBadge();
 Sound.applyMute();
 addEventListener("hashchange", route);
+// A kid who has already been in comes straight back into the living room; the yard is one tap away (the door button).
+if (!location.hash && S.gender) history.replaceState(null, "", "#/living");
 route();
