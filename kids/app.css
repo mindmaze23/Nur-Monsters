@@ -54,6 +54,11 @@ svg { display: block; }
 .round-btn svg, .bar-btn svg, .act svg { width: 38px; height: 38px; }
 .round-btn:active, .bar-btn:active, .act:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--wood), 0 4px 8px #0004; }
 .round-btn.go { background: #9be27c; }
+.mute-btn {
+  position: fixed; z-index: 30; top: calc(14px + env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right));
+  background: var(--lamp);
+}
+.mute-btn[aria-pressed="true"] { background: var(--pink); color: #fff; }
 .round-btn.star { background: var(--lamp); animation: nudge 1.4s ease-in-out infinite; }
 @keyframes nudge { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.1) rotate(-8deg); } }
 
@@ -344,7 +349,7 @@ html[dir="rtl"] .enc-glow { left: 70%; }
 }
 
 .video-box video { width: min(92vw, 900px); max-height: 80dvh; border-radius: 18px; background: #000; box-shadow: 0 20px 40px #000a; }
-.close-corner { position: absolute; top: 18px; right: 18px; }
+.close-corner { position: absolute; top: 18px; left: 18px; }   /* the right corner is the mute button's */
 #viewer img { max-width: 90vw; max-height: 80dvh; border-radius: 12px; background: #fff; box-shadow: 0 20px 40px #000a; }
 
 /* ---------- album ---------- */
@@ -419,7 +424,7 @@ html[dir="rtl"] .jar-fill { inset: 0 0 0 auto; }
 @keyframes sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg) translateY(-6%); } }
 @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-18%); } }
 @keyframes spin { 0% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-40%) rotate(200deg) scale(1.2); } 100% { transform: translateY(0) rotate(360deg); } }
-.tv-btn { position: absolute; top: 18px; right: 18px; background: var(--teal); }
+.tv-btn { position: absolute; top: 18px; left: 18px; background: var(--teal); }
 
 /* ---------- studios ---------- */
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; padding: 18px; }

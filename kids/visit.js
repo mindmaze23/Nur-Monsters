@@ -24,9 +24,14 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 /* ---------------- sound ---------------- */
 // visit.html?mute plays everything silently (for checks): the voices still feed the acting, but not the speakers.
 const QUIET = new URLSearchParams(location.search).has("mute");
-const sfx = name => { if (QUIET) return; const a = new Audio(`kids/assets/sfx/${name}.mp3`); a.volume = .6; a.play().catch(() => {}); };
+// The mute button is the house's own: the same setting as on the main screens (nur-kids.v1), kept both ways.
+const APP_KEY = "nur-kids.v1";
+const appState = () => { try { return JSON.parse(localStorage.getItem(APP_KEY)) || {}; } catch { return {}; } };
+let muted = QUIET || !!appState().muted;
+const voiceGains = [];
+const sfx = name => { if (muted) return; const a = new Audio(`kids/assets/sfx/${name}.mp3`); a.volume = .6; a.play().catch(() => {}); };
 const music = new Audio("kids/assets/music/night.mp3");
-music.loop = true; music.volume = .22; music.muted = QUIET;
+music.loop = true; music.volume = .22; music.muted = muted;
 let ctx = null;
 // Each monster's voice goes through Web Audio once, so its actor can follow the loudness (an <audio> can be routed once).
 function analyse(voice) {
@@ -35,31 +40,44 @@ function analyse(voice) {
   if (!voice.analyser) {
     const src = ctx.createMediaElementSource(voice), an = ctx.createAnalyser(), out = ctx.createGain();
     an.fftSize = 2048;
-    out.gain.value = QUIET ? 0 : 1;
+    out.gain.value = muted ? 0 : 1;
+    voiceGains.push(out);
     src.connect(out).connect(ctx.destination); src.connect(an);
     voice.analyser = an;
   }
   return voice.analyser;
 }
+function setMuted(on) {
+  muted = on;
+  music.muted = on;
+  for (const g of voiceGains) g.gain.value = on ? 0 : 1;
+  const btn = $("#muteBtn");
+  btn.setAttribute("aria-pressed", String(on));
+  btn.setAttribute("aria-label", on ? "להחזיר את הצלילים" : "השתקה");
+  if (!QUIET) try { localStorage.setItem(APP_KEY, JSON.stringify({ ...appState(), muted: on })); } catch { /* private mode */ }
+}
+$("#muteBtn").addEventListener("click", () => setMuted(!muted));
+setMuted(muted);
 addEventListener("pointerdown", () => { if (music.paused) music.play().catch(() => {}); ctx?.resume(); }, { once: true });
 
 /* ---------------- renderer and the giant house ---------------- */
 const stage = $("#stage"), canvas = $("#view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .98;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#f3e9d2");
 scene.fog = new THREE.Fog("#f3e9d2", 60, 140);
-const camera = new THREE.PerspectiveCamera(50, 1, .1, 400);
+const camera = new THREE.PerspectiveCamera(58, 1, .1, 400);
 scene.add(new THREE.HemisphereLight(0xfff1dc, 0x6e5f4c, 2));
 // The sun's shadow box follows the brothers, so shadows stay sharp in a house this big.
 const sun = new THREE.DirectionalLight(0xffe2b0, 3);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 });
 sun.shadow.normalBias = .05;
+const TEXEL = 52 / 1024;
 scene.add(sun, sun.target);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: 0xc9d8b8, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -.29 * GIANT; ground.receiveShadow = true; scene.add(ground);
@@ -221,6 +239,7 @@ let mode = null;        // "nur" | "emil" | "together" | "two"
 let hero = null;        // the brother that keys and taps move (in "two", the one picked by touch)
 const START = { nur: [6.3 * GIANT, 7.2 * GIANT], emil: [6.3 * GIANT + 1.2, 7.2 * GIANT + .6] };
 
+const STRIDE = .13;   // seconds a beat of the stride lasts, quick enough for the walking speed
 function drawKid(k, dt) {
   k.sprite.visible = k.shadow.visible = k.on;
   if (!k.on) { k.mark.visible = false; return; }
@@ -230,7 +249,7 @@ function drawKid(k, dt) {
   const cx = camera.position.x - k.pos.x, cz = camera.position.z - k.pos.z, cl = Math.hypot(cx, cz) || 1;
   const toCam = (fx * cx + fz * cz) / cl;                         // 1 = faces the camera, -1 = his back to it
   const across = fx * Math.cos(theta) - fz * Math.sin(theta);      // along the camera's right
-  const step = k.moving ? Math.floor(k.t / .2) % 4 : 0;           // a four-beat stride: walk, stand, walk, stand
+  const step = k.moving ? Math.floor(k.t / STRIDE) % 4 : 0;       // a four-beat stride: walk, stand, walk, stand
   let frame, flip = 1;
   if (toCam < -.45) {
     // From behind: the walking picture and its mirror take turns, a step with each foot.
@@ -244,7 +263,7 @@ function drawKid(k, dt) {
     if (frame === "walk") flip = across >= 0 ? 1 : -1;
   }
   if (k.mat.map !== k.frames[frame]) { k.mat.map = k.frames[frame]; k.mat.needsUpdate = true; }
-  const bob = k.moving ? Math.abs(Math.sin(k.t * 15)) * .05 : 0;
+  const bob = k.moving ? Math.abs(Math.sin(k.t * Math.PI / STRIDE)) * .06 : 0;   // one little hop a step
   k.sprite.scale.set(k.height * k.aspects[frame] * flip, k.height, 1);
   k.sprite.position.set(k.pos.x, bob, k.pos.z);
   k.shadow.position.set(k.pos.x, .02, k.pos.z);
@@ -334,11 +353,15 @@ function loadModel(m) {
     model.scale.setScalar(s);
     model.position.set(-(box.min.x + size.x / 2) * s, -box.min.y * s, -(box.min.z + size.z / 2) * s);
     model.traverse(o => { if (o.isMesh) o.userData.monster = m.id; });
-    m.root.remove(m.sticker);
-    m.root.add(model);
-    m.model = model;
-    m.actor = createActor({ THREE, root: m.root, model, clips: g.animations, voice: m.voice, analyser: m.voice.analyser,
-      cues: AR_CUES[m.nn] || [], acts: AR_ACTS[m.nn] || [], height: MONSTER_H });
+    // Its shaders are built off to the side first: building them in the frame it appears would make a hitch.
+    const ready = renderer.compileAsync ? renderer.compileAsync(model, camera, scene).catch(() => {}) : Promise.resolve();
+    ready.then(() => {
+      m.root.remove(m.sticker);
+      m.root.add(model);
+      m.model = model;
+      m.actor = createActor({ THREE, root: m.root, model, clips: g.animations, voice: m.voice, analyser: m.voice.analyser,
+        cues: AR_CUES[m.nn] || [], acts: AR_ACTS[m.nn] || [], height: MONSTER_H });
+    });
   }, undefined, () => { m.loading = false; });
 }
 
@@ -404,9 +427,12 @@ function runVisit(dt) {
 function updateCount() { $("#count").textContent = `${S.visited.length} / ${monsters.length}`; }
 
 /* ---------------- camera ---------------- */
-const CAM_DIST = 6, phi = 1.12;   // how far behind the brother, and how steeply the camera looks down at him
-let theta = .5, radius = CAM_DIST;
-const look = new THREE.Vector3(START.nur[0], 1, START.nur[1]);
+// Walking: low behind the brother (under the giant tables), looking far ahead into the house.
+const WALK = { back: 4.2, up: 1.9, ahead: 6, aim: 1.2 };
+// A visit: in close, just over his shoulder, the monster in front of him. It is his moment with it.
+const MEET_CAM = { back: 2.6, up: 1.4, ahead: 0, aim: 1, side: .6 };
+let theta = .5, radius = WALK.back, camUp = WALK.up, ahead = WALK.ahead, aim = WALK.aim;
+const look = new THREE.Vector3(START.nur[0], 0, START.nur[1]);   // the point on the floor the camera follows
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false);
@@ -602,16 +628,30 @@ function tick(dt, now) {
     span = kids.nur.pos.distanceTo(kids.emil.pos);
     if (span < 16) focus = kids.nur.pos.clone().add(kids.emil.pos).multiplyScalar(.5);
   }
-  if (lead) theta += angleTo(theta, lead.heading) * Math.min(1, dt * 4);
-  if (show) focus.lerp(show.m.root.position.clone().setY(0), .4);
-  focus.y = 1;
-  look.lerp(focus, 1 - Math.exp(-dt * 4));
-  const want = mode === "two" && span < 16 ? Math.max(CAM_DIST, 4 + span * .8) : CAM_DIST;
-  radius += (want - radius) * (1 - Math.exp(-dt * 4));
-  camera.position.set(look.x + radius * Math.sin(phi) * Math.sin(theta), look.y + .4 + radius * Math.cos(phi), look.z + radius * Math.sin(phi) * Math.cos(theta));
-  camera.lookAt(look.x, look.y + .3, look.z);
+  let want = { ...WALK, back: mode === "two" && span < 16 ? Math.max(WALK.back, 3 + span * .8) : WALK.back };
+  let wantTheta = lead ? lead.heading : theta;
+  const close = show && (show.step === "down" || show.step === "talk");
+  if (close) {
+    // Behind the visitor and a little to the side, both of them in the picture.
+    const kid = show.kid.pos, m = show.m.land && show.m.high ? show.m.land : show.m.root.position;
+    const gap = Math.hypot(m.x - kid.x, m.z - kid.z);
+    focus = kid.clone().lerp(m.clone().setY(0), .5);
+    wantTheta = Math.atan2(kid.x - m.x, kid.z - m.z) + MEET_CAM.side;
+    want = { ...MEET_CAM, back: MEET_CAM.back + gap * .5 };
+  }
+  const ease = 1 - Math.exp(-dt * (close ? 2.5 : 4));
+  theta += angleTo(theta, wantTheta) * ease;
+  focus.y = 0;
+  look.lerp(focus, ease);
+  radius += (want.back - radius) * ease; camUp += (want.up - camUp) * ease;
+  ahead += (want.ahead - ahead) * ease; aim += (want.aim - aim) * ease;
+  const sx = Math.sin(theta), sz = Math.cos(theta);
+  camera.position.set(look.x + radius * sx, camUp, look.z + radius * sz);
+  camera.lookAt(look.x - ahead * sx, aim, look.z - ahead * sz);
   cutaway(players, now);
-  sun.position.set(look.x - 24, 60, look.z + 20); sun.target.position.copy(look);
+  // The shadow box moves in whole texels, so shadows do not crawl as the camera glides.
+  const tx = Math.round(look.x / TEXEL) * TEXEL, tz = Math.round(look.z / TEXEL) * TEXEL;
+  sun.position.set(tx - 24, 60, tz + 20); sun.target.position.set(tx, 0, tz);
 
   renderer.render(scene, camera);
   placeBubble();
@@ -636,12 +676,17 @@ function hits(a, b, box) {
   return true;
 }
 function cutaway(players, now) {
-  const targets = players.map(k => k.pos.clone().setY(.8));
-  // For the monster on show only walls are lifted, never the table it jumps off or the cupboard it lives on.
+  // A brother is looked at from his feet to his head, so a chair leg in front of the low camera goes too.
+  const targets = players.flatMap(k => [k.pos.clone().setY(.25), k.pos.clone().setY(.8), k.pos.clone().setY(1.25)]);
+  // The monster on show: walls in the way are lifted while it jumps down, furniture too once it stands talking,
+  // but never the table it jumps off or the cupboard it lives on.
   const star = show && show.m.root.position.clone().setY(show.m.root.position.y + MONSTER_H * .6);
+  const homeOf = show && [show.m.home.clone().setY(show.m.home.y + .3), show.m.home.clone().setY(show.m.home.y - .2)];
+  const talking = show?.step === "talk";
   const changed = new Set();
   for (const s of solid) {
-    const inWay = targets.some(t => hits(camera.position, t, s)) || (star && s.wall && !contains(s, star, 0) && hits(camera.position, star, s));
+    const forStar = star && (s.wall || talking && !homeOf.some(h => contains(s, h, 0))) && !contains(s, star, 0);
+    const inWay = targets.some(t => hits(camera.position, t, s)) || (forStar && hits(camera.position, star, s));
     if (inWay) s.clearAt = now;
     const hide = inWay || now - s.clearAt < .35;
     if (hide !== s.hidden) {

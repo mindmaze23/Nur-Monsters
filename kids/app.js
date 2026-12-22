@@ -76,9 +76,11 @@ const Sound = {
   unduck() { this.music.volume = this.musicName === "party" ? .5 : .22; },
   applyMute() {
     if (S.muted) { this.stopVoice(); this.music.pause(); }
-    else this.setMusic(this.musicName);
+    else if ($("#videoBox").hidden) this.setMusic(this.musicName);
+    $("#videoEl").muted = S.muted;
     const btn = $("#muteBtn");
     btn.setAttribute("aria-pressed", String(S.muted));
+    btn.setAttribute("aria-label", S.muted ? "להחזיר את הצלילים" : "השתקה");
     btn.querySelector("use").setAttribute("href", S.muted ? "#i-mute" : "#i-sound");
   }
 };
