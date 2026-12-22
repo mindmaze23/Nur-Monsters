@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Builds the AR files for the QR monsters. See docs/ar-monsters.md.",
+  "scripts": {
+    "fix": "node -e \"require('fs').rmSync('node_modules/mind-ar/node_modules/canvas', { recursive: true, force: true })\"",
+    "mind": "node compile-mind.mjs"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "canvas": "npm:@napi-rs/canvas@^0.1.0",
+    "mind-ar": "1.2.5"
+  }
+}

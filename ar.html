@@ -87,15 +87,15 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
 </div>
 
 <script src="kids/data.js"></script>
+<script src="media/ar/monsters.js"></script>
 <script type="module">
 // Each monster's QR sticker links here as ar.html#m09. The monster shows in 3D, tells its own story in
 // its own voice, and can stand on the sticker itself or on the floor of the room.
 const $ = s => document.querySelector(s);
-const READY = ["09", "10", "13"];
 const id = (/^#m(\d{2})$/.exec(location.hash) || [])[1];
 const monster = MONSTERS.find(m => m.id === Number(id));
 
-if (!monster || !READY.includes(id)) {
+if (!monster || !AR_MONSTERS[id]) {
   $("#stage").innerHTML = `<div id="missing">המפלצת הזאת עוד מתכוננת לבוא לבקר.<br>נסו מדבקה אחרת!</div>`;
   throw new Error("no AR monster for " + location.hash);
 }
