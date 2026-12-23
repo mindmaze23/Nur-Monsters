@@ -268,10 +268,9 @@ function needArcore(code) {
     "להתקין מ־Google Play", arcoreLink, code);
 }
 
-// "On the sticker" looks for the whole coloured card (picture, name and QR), not the black-and-white QR alone: the
-// hint shows which picture to aim at.
+// "On the sticker" finds the monster's QR sticker (or its full coloured card): the hint shows the QR to aim at.
 function aimHint() {
-  $("#arHint").innerHTML = `מכוונים אל המדבקה הצבעונית<img src="media/ar/card-${id}.png" alt="">`;
+  $("#arHint").innerHTML = `מכוונים אל המדבקה של ${monster.name}<img src="media/ar/qr-${id}.png" alt="">`;
 }
 $("#onFloor").addEventListener("click", () => {
   if (android && otherBrowser) return needChrome("browser");
@@ -304,7 +303,8 @@ $("#onCard").addEventListener("click", async () => {
   const { renderer, scene, camera } = mind;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 2.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0, 1, 2); scene.add(sun);
-  const anchor = mind.addAnchor(0);
+  // Two ways to find it: the full coloured card (target 0) or the black-and-white QR sticker (target 1, square).
+  const anchors = [mind.addAnchor(0), mind.addAnchor(1)];
   const loader = new GLTFLoader();
   const draco = new DRACOLoader();
   draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
@@ -318,19 +318,27 @@ $("#onCard").addEventListener("click", async () => {
   model.position.set(-(box.min.x + size.x / 2) * s, -.62 - box.min.y * s, .25 - (box.min.z + size.z / 2) * s);
   const holder = new THREE.Group();
   holder.add(model);
-  anchor.group.add(holder);
   // It acts out its monologue: talks with its voice, and bows, hops or throws stars on cue (kids/act.js).
   const actor = cardActor = createActor({ THREE, root: holder, model, clips: gltf.animations, voice, analyser: audio().analyser,
     cues: cuesFor(who), acts: AR_ACTS[id] || [], height: 1.25 });
   const clock = new THREE.Clock();
-  let found = 0;
-  anchor.onTargetFound = () => { found = performance.now(); $("#arHint").textContent = `שלום, ${monster.name}!`; speak(); };
-  anchor.onTargetLost = aimHint;
+  let found = 0, fit = 1;
+  anchors.forEach((anchor, i) => {
+    anchor.onTargetFound = () => {
+      // It stands on whichever sticker was found. The QR is square (its bottom edge a little higher) and is tracked
+      // from close up, so the monster comes out smaller there, to fit the screen.
+      anchor.group.add(holder);
+      fit = i === 1 ? .55 : 1;
+      holder.position.y = i === 1 ? .62 * fit - .5 : 0;   // feet on the QR's bottom edge (the model's feet are at -.62)
+      found = performance.now(); $("#arHint").textContent = `שלום, ${monster.name}!`; speak();
+    };
+    anchor.onTargetLost = aimHint;
+  });
   await mind.start();
   renderer.setAnimationLoop(() => {
     // Pops up when found; the actor does the rest.
     const pop = Math.min(1, (performance.now() - found) / 450);
-    holder.scale.setScalar(.2 + .8 * (1 - Math.pow(1 - pop, 3)) + Math.sin(pop * Math.PI) * .12);
+    holder.scale.setScalar(fit * (.2 + .8 * (1 - Math.pow(1 - pop, 3)) + Math.sin(pop * Math.PI) * .12));
     actor.update(Math.min(clock.getDelta(), .05));
     renderer.render(scene, camera);
     // The WebGL picture is only readable right after it is drawn, so photos and video frames are composed here.
