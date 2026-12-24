@@ -462,6 +462,19 @@ function runVisit(dt) {
     if (p >= 1) show = null;
   } else if (show.step === "done") show = null;
 }
+// Tapping a monster already met: it waves (a hop) and shows its name, without talking.
+function greet(m) {
+  m.actor?.play("hop");
+  m.nextMove = clock.elapsedTime + simTime + 4;
+  sfx("pop");
+}
+// Starting the search again: every monster hides its sticker and introduces itself once more.
+$("#restartBtn").addEventListener("click", () => {
+  if (show || !S.visited.length || !confirm("להתחיל את החיפוש מחדש? כל המפלצות יציגו את עצמן שוב.")) return;
+  S.visited = []; save(); updateCount();
+  for (const m of monsters) m.cool = false;
+  sfx("sparkle");
+});
 function updateCount() { $("#count").textContent = `${S.visited.length} / ${monsters.length}`; }
 
 /* ---------------- camera ---------------- */
@@ -621,11 +634,15 @@ function tick(dt, now) {
   // Visits: a brother in a monster's circle (or arriving where he was sent) starts it.
   if (players.length && !show) {
     for (const m of monsters) {
-      if (m.cool) continue;
+      // A monster met before does not introduce itself again: it just stands at home and moves a little.
+      if (m.cool || S.visited.includes(m.id)) continue;
       const k = players.find(k => (mode === "two" || k === hero) && Math.hypot(k.pos.x - m.floor.x, k.pos.z - m.floor.z) < MEET);
       if (k) { pendingVisit = null; startVisit(m, k); break; }
     }
-    if (pendingVisit && !pendingVisit.kid.path.length && !show) { const { m, kid } = pendingVisit; pendingVisit = null; m.cool = false; startVisit(m, kid); }
+    if (pendingVisit && !pendingVisit.kid.path.length && !show) {
+      const { m, kid } = pendingVisit; pendingVisit = null;
+      if (S.visited.includes(m.id)) greet(m); else { m.cool = false; startVisit(m, kid); }
+    }
   }
   if (show) runVisit(dt);
   // A monster is ready to introduce itself again once every brother has left its room.
@@ -646,6 +663,11 @@ function tick(dt, now) {
     if (m.ring.visible) m.ring.material.opacity = .45 + Math.sin(now * 3 + m.phase) * .35;
     const near = players.length && players.some(k => Math.hypot(k.pos.x - m.root.position.x, k.pos.z - m.root.position.z) < 28);
     if (!near && show?.m !== m) continue;
+    // A monster already met, with a brother close by: a little hop, wiggle or turn every few seconds.
+    if (seen && m.actor && show?.m !== m && now > (m.nextMove || 0) && players.some(k => Math.hypot(k.pos.x - m.home.x, k.pos.z - m.home.z) < 10)) {
+      m.actor.play(["hop", "shake", "spin"][Math.floor(Math.random() * 3)]);
+      m.nextMove = now + 4 + Math.random() * 3;
+    }
     m.actor?.update(dt);
     if (m.model) {
       const k = show?.m === m ? show.kid : players.reduce((a, b) => (a && a.pos.distanceTo(m.root.position) < b.pos.distanceTo(m.root.position) ? a : b), null);

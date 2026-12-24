@@ -44,6 +44,7 @@ button { font: inherit; cursor: pointer; }
 
 .who { position: absolute; top: calc(14px + var(--safe-t)); right: 92px; }
 /* Mute stands out, above every window (the pick screen too). */
+.restart { position: absolute; top: calc(14px + var(--safe-t)); right: 248px; }
 .mute { position: absolute; z-index: 5; top: calc(14px + var(--safe-t)); right: 170px; background: var(--lamp); }
 .mute[aria-pressed="true"] { background: #ff7eb6; color: #fff; }
 .mute .off, .mute[aria-pressed="true"] .on { display: none; }
