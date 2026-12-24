@@ -27,15 +27,16 @@ FONT, FONT_BOLD = "C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"
 QR_ONLY = "--qr" in sys.argv
 OUT = [a for a in sys.argv[1:] if a != "--qr"][0]
 if QR_ONLY:
-    TILE_W = TILE_H = round(45 * MM)
-    COLS, ROWS = 4, 4
+    # All of them on one page: 34 mm codes, five by five.
+    TILE_W = TILE_H = round(34 * MM)
+    COLS, ROWS = 5, 5
     INK = LINE = (0, 0, 0)
 else:
     TILE_W = round(60 * MM)
     TILE_H = round(TILE_W * 1040 / 800)
     COLS, ROWS = 3, 3
     INK, LINE = (74, 51, 34), (150, 130, 105)
-GAP_X, LABEL_H, GAP_Y = round(5 * MM), round(9 * MM), round(4 * MM)
+GAP_X, LABEL_H, GAP_Y = round(5 * MM), round((7 if QR_ONLY else 9) * MM), round(4 * MM)
 
 
 def rtl(text):
@@ -65,10 +66,8 @@ def fitted(draw, text, font_path, size_mm, width):
 def tile(mid):
     if not QR_ONLY:
         return Image.open(f"media/ar/card-{mid}.png").convert("RGB").resize((TILE_W, TILE_H), Image.LANCZOS)
-    qr = qrcode.QRCode(border=2, box_size=10, error_correction=qrcode.constants.ERROR_CORRECT_M)
-    qr.add_data(f"{SITE}#m{mid}")
-    qr.make(fit=True)
-    return qr.make_image(fill_color="black", back_color="white").convert("RGB").resize((TILE_W, TILE_H), Image.NEAREST)
+    # The code with the monster's name in its middle, drawn by tools/ar/qr.py (the camera targets are made from it too).
+    return Image.open(f"media/ar/qr-{mid}.png").convert("RGB").resize((TILE_W, TILE_H), Image.NEAREST)
 
 
 source = open("kids/data.js", encoding="utf-8").read()
@@ -88,7 +87,7 @@ for start in range(0, len(ids), per_page):
     draw = ImageDraw.Draw(page)
     number = start // per_page + 1
     # Page numbers are single digits (45 monsters fill at most 5 pages), so reversing keeps them intact.
-    title = rtl(f"מדבקות המפלצות של נור · דף {number} מתוך {total}")
+    title = rtl("מדבקות המפלצות של נור" + (f" · דף {number} מתוך {total}" if total > 1 else ""))
     draw.text(((PAGE[0] - draw.textlength(title, font=title_font)) / 2, round(8 * MM)), title, font=title_font, fill=INK)
     note = rtl("להדפיס בגודל מקורי, בלי התאמה לדף. לגזור לאורך הקו המקווקו ולהדביק ליד הבית של המפלצת.")
     draw.text(((PAGE[0] - draw.textlength(note, font=note_font)) / 2, round(14 * MM)), note, font=note_font, fill=LINE)
@@ -101,15 +100,10 @@ for start in range(0, len(ids), per_page):
         page.paste(tile(mid), (x, y))
         dashed_rect(draw, (x - 6, y - 6, x + TILE_W + 6, y + TILE_H + 6), dash=22, gap=14, width=3)
         monster = monsters[int(mid)]
-        # The full card already shows the name; a bare QR needs it under the cut line, above the place.
+        # The name is on the sticker (on the card, or in the middle of the code); under the cut line goes where it lives.
         label_y = y + TILE_H + round(2 * MM)
-        if QR_ONLY:
-            name = rtl(monster["name"])
-            font = ImageFont.truetype(FONT_BOLD, round(3 * MM))
-            draw.text((x + (TILE_W - draw.textlength(name, font=font)) / 2, label_y), name, font=font, fill=INK)
-            label_y += round(3.6 * MM)
         label = rtl(monster["where"])
-        font = fitted(draw, label, FONT, 2.6 if not QR_ONLY else 2.3, TILE_W)
+        font = fitted(draw, label, FONT, 2.6 if not QR_ONLY else 2.2, TILE_W)
         draw.text((x + (TILE_W - draw.textlength(label, font=font)) / 2, label_y), label, font=font, fill=INK)
     pages.append(page if not QR_ONLY else page.convert("L"))
 

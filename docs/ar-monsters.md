@@ -22,8 +22,8 @@
 | `media/ar/NN.glb` | המודל עם שלד ושש תנועות, בערך 2MB | Tripo ב־Kolbo, כיווץ, ואז `tools/ar/rig.py` |
 | `media/ar/NN.mp3` | המונולוג בקול של המפלצת | `generate_speech` עם הקול המעוצב |
 | `media/ar/card-NN.png` | המדבקה להדפסה: תמונה, שם ו־QR | `tools/ar/cards.py` |
-| `media/ar/qr-NN.png` | מדבקת ה־QR בשחור־לבן, בדיוק כמו שהודפסה | `python tools/ar/qr.py` |
-| `media/ar/card-NN.mind` | מה שהמצלמה מחפשת: מדבקת ה־QR בלבד (במדבקה הצבעונית מודפס אותו QR, ושתיהן יחד מבלבלות את הזיהוי) | `tools/ar/compile-mind.mjs` (אחרי `qr.py`) |
+| `media/ar/qr-NN.png` | מדבקת ה־QR בשחור־לבן עם שם המפלצת באמצע, כמו שמודפסת (`python tools/ar/sheets.py --qr ../ar-qr.pdf`: כולן בדף אחד). `qr-NN-v1.png` היא ההדפסה הראשונה, בלי שם, ונשארת כדי שגם המדבקות הישנות יעבדו | `python tools/ar/qr.py` |
+| `media/ar/card-NN.mind` | מה שהמצלמה מחפשת: שתי מדבקות ה־QR, עם שם ובלי (לא המדבקה הצבעונית: מודפס עליה אותו QR, וזה מבלבל את הזיהוי) | `tools/ar/compile-mind.mjs` (אחרי `qr.py`) |
 | רשומה ב־`media/ar/monsters.js` | מזהה הקול והטקסט המדויק שהוקלט | ידנית |
 | רשומה ב־`media/ar/cues.js` | מתי מתחיל כל משפט במונולוג | `tools/ar/cues.py` |
 | רשומה ב־`media/ar/acts.js` | מה המפלצת עושה ובאיזה משפט | ידנית |

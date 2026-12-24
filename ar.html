@@ -316,8 +316,9 @@ $("#onCard").addEventListener("click", async () => {
   const { renderer, scene, camera } = mind;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 2.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0, 1, 2); scene.add(sun);
-  // It looks for the monster's QR sticker (card-NN.mind holds that one picture; the QR is square, one unit wide).
-  const anchors = [mind.addAnchor(0)];
+  // It looks for the monster's QR sticker: the one with its name in the middle, or the first printing without it
+  // (card-NN.mind holds both; each is square, one unit wide).
+  const anchors = [mind.addAnchor(0), mind.addAnchor(1)];
   const loader = new GLTFLoader();
   const draco = new DRACOLoader();
   draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
