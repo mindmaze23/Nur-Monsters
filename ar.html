@@ -113,8 +113,8 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
   </model-viewer>
   <div class="actions">
     <button class="big main" id="listen"><svg viewBox="0 0 48 48"><path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor"/><path d="M32 17c3 4 3 10 0 14M37 12c6 7 6 17 0 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>להקשיב</button>
-    <button class="big" id="onCard"><svg viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="34" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M17 30h14M17 22h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>על המדבקה</button>
-    <button class="big" id="onFloor"><svg viewBox="0 0 48 48"><path d="M6 38 24 30l18 8-18 6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="16" r="8" fill="currentColor"/></svg>על הרצפה</button>
+    <button class="big" id="onCard" hidden><svg viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="34" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M17 30h14M17 22h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>למצלמה</button>
+    <button class="big" id="onFloor" hidden><svg viewBox="0 0 48 48"><path d="M6 38 24 30l18 8-18 6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="16" r="8" fill="currentColor"/></svg>על הרצפה</button>
   </div>
 </main>
 
@@ -163,6 +163,9 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 // Stickers link to #mNN; ?m=NN is the same, for the "open in Chrome" link (an Android intent cannot carry a #).
 const id = (/^#m(\d{2})$/.exec(location.hash) || [])[1] || (/^\d{2}$/.exec(new URLSearchParams(location.search).get("m")) || [])[0];
+// Two ways in. A QR sticker (ar.html#mNN) opens the camera straight away and the monster stands on that sticker; the
+// sticker album (ar.html?m=NN&floor=1) shows the monster and stands it on the floor of the room.
+const FLOOR = new URLSearchParams(location.search).has("floor");
 const monster = MONSTERS.find(m => m.id === Number(id));
 
 if (!monster || !AR_MONSTERS[id]) {
@@ -170,7 +173,8 @@ if (!monster || !AR_MONSTERS[id]) {
   throw new Error("no AR monster for " + location.hash);
 }
 
-const files = { voice: `media/ar/${id}.mp3`, mind: `media/ar/card-${id}.mind`, model: `media/ar/${id}.glb` };
+// On the sticker the light copy is enough (media/ar/lod: same rig and moves), and it is ready sooner.
+const files = { voice: `media/ar/${id}.mp3`, mind: `media/ar/card-${id}.mind`, model: `media/ar/${id}.glb`, light: `media/ar/lod/${id}.glb` };
 const mv = $("#mv");
 $("#name").textContent = monster.name;
 $("#where").textContent = monster.where;
@@ -213,6 +217,7 @@ function audio() {
   if (graph.ctx.state === "suspended") graph.ctx.resume();
   return graph;
 }
+let onSticker = false;   // the camera has found the sticker at least once
 const speak = () => { audio(); voice.currentTime = 0; voice.play().catch(() => {}); };
 // In the page and on the floor the model breathes, and talks while the voice plays (moves baked by tools/ar/rig.py).
 const pose = name => { if (mv.availableAnimations?.includes(name)) { mv.animationName = name; mv.play(); } };
@@ -221,11 +226,15 @@ for (const ev of ["pause", "ended"]) voice.addEventListener(ev, () => pose("idle
 $("#listen").addEventListener("click", speak);
 // Browsers only let sound start after a touch, so the first touch anywhere starts the monster talking (unless the
 // touch is choosing who is listening: that choice starts it).
-addEventListener("pointerdown", () => { if ($("#whoPick").hidden && voice.paused && voice.currentTime === 0) speak(); }, { once: true });
+addEventListener("pointerdown", () => {
+  if ($("#whoPick").hidden && voice.paused && voice.currentTime === 0 && (FLOOR || onSticker)) speak();
+}, { once: true });
 if (toEmil) {
   $("#whoRow").hidden = false;
-  for (const b of $$("#whoRow button")) b.addEventListener("click", () => { setWho(b.dataset.who); speak(); });
-  for (const b of $$("#whoPick button")) b.addEventListener("click", () => { $("#whoPick").hidden = true; setWho(b.dataset.who); speak(); });
+  // With the camera open the monster speaks when it is found on its sticker, not before.
+  const chosen = w => { setWho(w); if (!mind) speak(); };
+  for (const b of $$("#whoRow button")) b.addEventListener("click", () => chosen(b.dataset.who));
+  for (const b of $$("#whoPick button")) b.addEventListener("click", () => { $("#whoPick").hidden = true; chosen(b.dataset.who); });
   if (who) setWho(who);
   else { $("#whoAsk").textContent = `מי בא לפגוש את ${monster.name}?`; $("#whoPick").hidden = false; }
 }
@@ -237,7 +246,7 @@ const ua = navigator.userAgent;
 const android = /Android/i.test(ua);
 const otherBrowser = /; wv\)|SamsungBrowser|MiuiBrowser|HeyTapBrowser|VivoBrowser|HuaweiBrowser|OPR\/|EdgA|Firefox|FBAN|FBAV|Instagram|Line\//.test(ua) || !/Chrome\//.test(ua);
 const browserName = (/(SamsungBrowser|MiuiBrowser|HeyTapBrowser|VivoBrowser|HuaweiBrowser|OPR|EdgA|Firefox|FBAV|Instagram)/.exec(ua) || [/; wv\)/.test(ua) ? "webview" : "chrome"])[0];
-const chromeLink = `intent://${location.host}${location.pathname}?m=${id}#Intent;scheme=https;package=com.android.chrome;end`;
+const chromeLink = `intent://${location.host}${location.pathname}?m=${id}${FLOOR ? "&floor=1" : ""}#Intent;scheme=https;package=com.android.chrome;end`;
 const arcoreLink = "https://play.google.com/store/apps/details?id=com.google.ar.core";
 
 function help(text, goLabel, goHref, code, go2Label, go2Href) {
@@ -286,6 +295,8 @@ $("#onFloor").addEventListener("click", () => {
       "לפתוח ב־Chrome", chromeLink, "timeout", "להתקין מ־Google Play", arcoreLink);
   }, 5000);
 });
+if (FLOOR) $("#onFloor").hidden = false;
+else $("#onCard").hidden = false;
 $("#helpGo").addEventListener("click", e => {
   if ($("#helpGo").getAttribute("href") === "#") { e.preventDefault(); $("#help").hidden = true; $("#onCard").click(); }
 });
@@ -299,17 +310,19 @@ $("#onCard").addEventListener("click", async () => {
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const { DRACOLoader } = await import("three/addons/loaders/DRACOLoader.js");
   const { MindARThree } = await import("mindar-image-three");
-  mind = new MindARThree({ container: $("#arStage"), imageTargetSrc: files.mind, uiScanning: "no", uiLoading: "no", uiError: "no" });
+  // Smoothed hard and slow to give up, so the monster does not shake or blink when the hand trembles.
+  mind = new MindARThree({ container: $("#arStage"), imageTargetSrc: files.mind, uiScanning: "no", uiLoading: "no", uiError: "no",
+    filterMinCF: 0.0001, filterBeta: 0.001, warmupTolerance: 3, missTolerance: 12 });
   const { renderer, scene, camera } = mind;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 2.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0, 1, 2); scene.add(sun);
-  // Two ways to find it: the full coloured card (target 0) or the black-and-white QR sticker (target 1, square).
-  const anchors = [mind.addAnchor(0), mind.addAnchor(1)];
+  // It looks for the monster's QR sticker (card-NN.mind holds that one picture; the QR is square, one unit wide).
+  const anchors = [mind.addAnchor(0)];
   const loader = new GLTFLoader();
   const draco = new DRACOLoader();
   draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
   loader.setDRACOLoader(draco);
-  const gltf = await loader.loadAsync(files.model);
+  const gltf = await loader.loadAsync(files.light);
   const model = gltf.scene;
   // The card is one unit wide; the monster is sized to stand a little taller than the card, upright in front of it.
   const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
@@ -323,18 +336,29 @@ $("#onCard").addEventListener("click", async () => {
     cues: cuesFor(who), acts: AR_ACTS[id] || [], height: 1.25 });
   const clock = new THREE.Clock();
   let found = 0, fit = 1;
+  let lostAt = -1e9;
   anchors.forEach((anchor, i) => {
     anchor.onTargetFound = () => {
-      // It stands on whichever sticker was found. The QR is square (its bottom edge a little higher) and is tracked
-      // from close up, so the monster comes out smaller there, to fit the screen.
+      // Lost for a moment and found again: it simply stays (no new pop, the voice goes on).
+      const back = performance.now() - lostAt < 2500 && found;
+      // It stands on the QR's bottom edge (the model's feet are at -.62), a little smaller than the QR is wide.
       anchor.group.add(holder);
-      fit = i === 1 ? .55 : 1;
-      holder.position.y = i === 1 ? .62 * fit - .5 : 0;   // feet on the QR's bottom edge (the model's feet are at -.62)
-      found = performance.now(); $("#arHint").textContent = `שלום, ${monster.name}!`; speak();
+      fit = .7;
+      holder.position.y = .62 * fit - .5;
+      $("#arHint").textContent = navigator.userActivation && !navigator.userActivation.hasBeenActive ? `שלום, ${monster.name}! נוגעים במסך כדי לשמוע` : `שלום, ${monster.name}!`;
+      if (back) return;
+      onSticker = true;
+      found = performance.now();
+      speak();
     };
-    anchor.onTargetLost = aimHint;
+    anchor.onTargetLost = () => { lostAt = performance.now(); aimHint(); };
   });
-  await mind.start();
+  try { await mind.start(); }
+  catch {
+    // No camera (not allowed, or busy): back to the page, with what to do.
+    $("#arClose").click();
+    return help("כדי לראות את המפלצת על המדבקה צריך לאשר לדף להשתמש במצלמה. אחרי האישור לוחצים ״למצלמה״.", "למצלמה", "#", "camera");
+  }
   renderer.setAnimationLoop(() => {
     // Pops up when found; the actor does the rest.
     const pop = Math.min(1, (performance.now() - found) / 450);
@@ -404,6 +428,8 @@ function stopRecording() {
   r.stop();
 }
 $("#recBtn").addEventListener("click", () => recorder ? stopRecording() : startRecording());
+// From a QR sticker the camera opens by itself (the browser asks once for the camera).
+if (!FLOOR) $("#onCard").click();
 $("#arClose").addEventListener("click", () => {
   stopRecording();
   if (mind) { mind.renderer.setAnimationLoop(null); mind.stop(); mind = null; }

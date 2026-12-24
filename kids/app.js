@@ -23,6 +23,10 @@ const S = Object.assign({ gender: null, found: [], art: [], muted: false, music:
 })());
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private mode: progress lives for this visit only */ } }
 const isFound = id => S.found.includes(id);
+// The sticker album also holds the monsters met in the game (visit.html) and the ones seen on a QR sticker (ar.html).
+const readKey = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const inAlbum = id => isFound(id) || (readKey("nur-kids.visit")?.visited || []).includes(id) || (readKey("nur-kids.real") || []).includes(id);
+const albumCount = () => MONSTERS.filter(m => inAlbum(m.id)).length;
 const roomDone = key => inRoom(key).every(m => isFound(m.id));
 
 /* ---------------- sound ---------------- */
@@ -132,8 +136,8 @@ function flyToAlbum(img) {
 }
 function updateBadge(bump) {
   const b = $("#albumBadge");
-  b.textContent = S.found.length;
-  b.hidden = !S.found.length;
+  b.textContent = albumCount();
+  b.hidden = !albumCount();
   if (bump) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
 }
 
@@ -532,6 +536,10 @@ function openEncounter(m, fresh) {
   pol.hidden = !m.drawings;
   if (m.drawings) pol.querySelector("img").src = asset(m.id, "drawing0.webp");
   $("#encVideo").hidden = !m.clips.length;
+  // A monster with a 3D model can stand on the floor of the real room (from the album, not in the middle of a search).
+  const nn = String(m.id).padStart(2, "0"), ar = !fresh && typeof AR_MONSTERS !== "undefined" && AR_MONSTERS[nn];
+  $("#encFloor").hidden = !ar;
+  if (ar) $("#encFloor").href = `ar.html?m=${nn}&floor=1`;
   $("#encStar").hidden = !fresh;
   $("#encClose").hidden = fresh;
   ov.hidden = false;
@@ -636,19 +644,19 @@ let albumTab = 1;
 const GROUP_COLORS = ["#ffd9e8", "#d8f3ee", "#fff0c2", "#e5e0ff", "#ffe2cf"];
 function showAlbum() {
   Sound.setMusic("night");
-  const n = S.found.length;
+  const n = albumCount();
   $("#albumCount").textContent = `${n} / ${MONSTERS.length}`; // shown left-to-right: "12 / 45"
   requestAnimationFrame(() => { $(".jar-fill").style.width = (n / MONSTERS.length * 100) + "%"; });
   const tabs = $("#albumTabs");
   tabs.innerHTML = "";
   for (let g = 1; g <= 5; g++) {
-    const first = MONSTERS.find(m => m.group === g && isFound(m.id)) || MONSTERS.find(m => m.group === g);
+    const first = MONSTERS.find(m => m.group === g && inAlbum(m.id)) || MONSTERS.find(m => m.group === g);
     const t = document.createElement("button");
     t.className = "tab";
     t.setAttribute("role", "tab");
     t.setAttribute("aria-label", `עמוד ${g}`);
     t.style.setProperty("--tc", GROUP_COLORS[g - 1]);
-    t.innerHTML = `<img src="${asset(first.id, "sticker.webp")}" alt="" style="${isFound(first.id) ? "" : "filter:brightness(0);opacity:.25"}">`;
+    t.innerHTML = `<img src="${asset(first.id, "sticker.webp")}" alt="" style="${inAlbum(first.id) ? "" : "filter:brightness(0);opacity:.25"}">`;
     t.addEventListener("click", () => { Sound.sfx("tap"); albumTab = g; renderAlbum(); });
     tabs.append(t);
   }
@@ -679,7 +687,7 @@ function renderAlbum() {
     return;
   }
   for (const m of MONSTERS.filter(m => m.group === albumTab)) {
-    const has = isFound(m.id);
+    const has = inAlbum(m.id);
     const s = document.createElement("button");
     s.className = "slot" + (has ? " has" : "");
     s.setAttribute("aria-label", has ? m.name : "מדבקה חסרה");

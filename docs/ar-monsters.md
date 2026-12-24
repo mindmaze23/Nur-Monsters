@@ -23,11 +23,13 @@
 | `media/ar/NN.mp3` | המונולוג בקול של המפלצת | `generate_speech` עם הקול המעוצב |
 | `media/ar/card-NN.png` | המדבקה להדפסה: תמונה, שם ו־QR | `tools/ar/cards.py` |
 | `media/ar/qr-NN.png` | מדבקת ה־QR בשחור־לבן, בדיוק כמו שהודפסה | `python tools/ar/qr.py` |
-| `media/ar/card-NN.mind` | שתי התמונות שהמצלמה מחפשת ב״על המדבקה״: המדבקה הצבעונית ומדבקת ה־QR | `tools/ar/compile-mind.mjs` (אחרי `qr.py`) |
+| `media/ar/card-NN.mind` | מה שהמצלמה מחפשת: מדבקת ה־QR בלבד (במדבקה הצבעונית מודפס אותו QR, ושתיהן יחד מבלבלות את הזיהוי) | `tools/ar/compile-mind.mjs` (אחרי `qr.py`) |
 | רשומה ב־`media/ar/monsters.js` | מזהה הקול והטקסט המדויק שהוקלט | ידנית |
 | רשומה ב־`media/ar/cues.js` | מתי מתחיל כל משפט במונולוג | `tools/ar/cues.py` |
 | רשומה ב־`media/ar/acts.js` | מה המפלצת עושה ובאיזה משפט | ידנית |
 | `media/ar/emil/NN.mp3` (רק אם המונולוג פונה לנור בשם) | אותו מונולוג, עם ״Emíl״ במקום ״נור״ | `generate_speech` עם אותו קול. הטקסט נשמר בשדה `emil` ב־`monsters.js`, והתזמון נוצר עם `python tools/ar/cues.py --emil NN` |
+
+סריקת QR (`ar.html#mNN`) פותחת ישר את המצלמה, והמפלצת קופצת על המדבקה. ״על הרצפה״ נפתח מאלבום המדבקות (`ar.html?m=NN&floor=1`).
 
 כשאמיל מבקר במשחק, מתנגנת ההקלטה אליו. בדף ה־AR שואלים בפעם הראשונה ״מי בא לפגוש?״, והטלפון זוכר את התשובה.
 
