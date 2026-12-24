@@ -1060,6 +1060,6 @@ updateBadge();
 Sound.applyMute();
 addEventListener("hashchange", route);
 // Every visit starts in the yard, in front of the door, even when the address names a room (a reload, a saved link).
-// Only the way back from the game (its home button) lands straight in the living room.
-if (location.hash && !/visit\.html/.test(document.referrer)) history.replaceState(null, "", location.pathname + location.search);
+// Only the way back from the game or the monster book (their home buttons, the book's colouring links) keeps its room.
+if (location.hash && !/(visit|book)\.html/.test(document.referrer)) history.replaceState(null, "", location.pathname + location.search);
 route();

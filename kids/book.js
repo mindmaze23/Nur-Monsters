@@ -1,0 +1,250 @@
+"use strict";
+
+// The complete monster book (book.html): a leather book with a spread for every monster, made only from what the app
+// already has — the sticker, the story and its picture, Nur's drawings, the voices, the videos, the colouring page and,
+// for a monster with a 3D model, "on the floor" (ar.html). Every page is open from the start.
+// Pages are drawn at 600 x 840 and scaled to fit; on a wide screen two pages face each other (right, then left, as in
+// a Hebrew book), on a phone held upright one page at a time. book.html#NN opens straight at monster NN.
+
+const $ = s => document.querySelector(s);
+const pad2 = n => String(n).padStart(2, "0");
+const ASSET_V = "?v=2", AUDIO_V = "?v=6";
+const asset = (id, file) => `kids/assets/m/${pad2(id)}/${file}${ASSET_V}`;
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const roomName = key => (ROOMS.find(r => r.key === key) || {}).name || "";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+const app = read("nur-kids.v1") || {};
+const met = {
+  found: app.found || [],                              // the flashlight search in the house
+  game: (read("nur-kids.visit") || {}).visited || [],  // the giant-house game
+  sticker: read("nur-kids.real") || [],                // a QR sticker in the real house
+};
+
+/* ---------------- sound ---------------- */
+let muted = !!app.muted;
+const voice = new Audio();
+let playingBtn = null;
+function stopVoice() { voice.pause(); playingBtn?.classList.remove("playing"); playingBtn = null; }
+function play(src, btn) {
+  if (playingBtn === btn && !voice.paused) return stopVoice();
+  stopVoice();
+  if (muted) return;
+  voice.src = src; voice.currentTime = 0;
+  voice.play().catch(() => {});
+  playingBtn = btn; btn?.classList.add("playing");
+}
+voice.addEventListener("ended", stopVoice);
+// A page turning: a short brush of paper, made on the spot.
+let ctx = null;
+function rustle() {
+  if (muted) return;
+  try {
+    ctx ||= new AudioContext();
+    const len = ctx.sampleRate * .35, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len) ** 2 * .5;
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = "bandpass"; f.frequency.value = 2400; f.Q.value = .7; g.gain.value = .35;
+    src.buffer = buf; src.connect(f).connect(g).connect(ctx.destination); src.start();
+  } catch { /* no Web Audio: a silent page */ }
+}
+function setMuted(on) {
+  muted = on;
+  if (on) stopVoice();
+  $("#muteBtn").setAttribute("aria-pressed", String(on));
+  try { localStorage.setItem("nur-kids.v1", JSON.stringify({ ...(read("nur-kids.v1") || {}), muted: on })); } catch { /* private mode */ }
+}
+$("#muteBtn").addEventListener("click", () => setMuted(!muted));
+setMuted(muted);
+
+/* ---------------- the pages ---------------- */
+const ORN = `<div class="orn"><svg viewBox="0 0 300 22"><path d="M10 11h110M180 11h110" stroke="currentColor" stroke-width="2"/><path d="M150 3c-10 0-14 8-24 8 10 0 14 8 24 8s14-8 24-8c-10 0-14-8-24-8Z" fill="currentColor"/><circle cx="120" cy="11" r="3" fill="currentColor"/><circle cx="180" cy="11" r="3" fill="currentColor"/></svg></div>`;
+const ICON = {
+  sound: `<svg viewBox="0 0 48 48"><path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor"/><path d="M32 17c3 4 3 10 0 14M37 12c6 7 6 17 0 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`,
+  talk: `<svg viewBox="0 0 48 48"><path d="M8 10h32a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H22l-9 8v-8H8a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z" fill="currentColor"/></svg>`,
+  play: `<svg viewBox="0 0 48 48"><path d="M16 10v28l23-14Z" fill="currentColor"/></svg>`,
+  film: `<svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="4"/><path d="M6 17h36M6 31h36M14 10v7M24 10v7M34 10v7M14 31v7M24 31v7M34 31v7" stroke="currentColor" stroke-width="3"/></svg>`,
+  brush: `<svg viewBox="0 0 48 48"><path d="M40 7 22 27l-3-3L37 6c1-1 3 0 3 1Z" fill="currentColor"/><path d="M18 26c-6 0-9 4-9 8 0 3-2 5-4 6 7 1 17 0 17-9Z" fill="currentColor"/></svg>`,
+  floor: `<svg viewBox="0 0 48 48"><path d="M6 38 24 30l18 8-18 6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="16" r="8" fill="currentColor"/></svg>`,
+  search: `<svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="5"/><path d="m29 29 11 11" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>`,
+  house: `<svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15M12 20v19h24V20" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>`,
+  qr: `<svg viewBox="0 0 48 48"><path d="M8 8h12v12H8zM28 8h12v12H28zM8 28h12v12H8z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M28 28h5v5h-5zM35 35h5v5h-5zM28 37h4M37 28h3" stroke="currentColor" stroke-width="4"/></svg>`,
+};
+const stamp = (on, icon, text) => `<div class="stamp${on ? "" : " no"}">${ICON[icon]}${text}</div>`;
+// Which recording to Emil or to Nur, for a monster that calls him by name (remembered with the AR page's choice).
+let who = localStorage.getItem("nur-kids.ar-who") === "emil" ? "emil" : "nur";
+
+function titlePage() {
+  return `<div class="pg title-pg">${ORN}<h1>ספר<br>המפלצות<br>השלם</h1>
+    <p>כל 45 המפלצות שגרות בבית של נור ואמיל,<br>כל אחת בדף שלה.</p>
+    <figure class="frame"><img src="media/people/emil-and-nur.webp" alt="נור ואמיל"></figure>${ORN}</div>`;
+}
+function contentsPage() {
+  const items = MONSTERS.map(m => `<button data-goto="${m.id}"><img src="${asset(m.id, "sticker.webp")}" alt="">${esc(m.name)}</button>`).join("");
+  return `<div class="pg toc"><h2>תוכן העניינים</h2><div class="toc-grid">${items}</div></div>`;
+}
+function monsterFront(m, n) {
+  const ar = AR_MONSTERS[pad2(m.id)];
+  const whoChips = ar?.emil ? `<div class="who">${["nur", "emil"].map(w => `<button data-who="${w}" aria-pressed="${who === w}" aria-label="${w === "nur" ? "לנור" : "לאמיל"}"><img src="kids/assets/avatars/${w}_stand.webp" alt=""></button>`).join("")}</div>` : "";
+  return `<div class="pg">${ORN}
+    <h2 class="mname">${esc(m.name)}</h2>
+    <p class="where">${esc(m.where)}</p>
+    <figure class="frame sticker-frame"><img src="${asset(m.id, "sticker.webp")}" alt="${esc(m.name)}"></figure>
+    <ul class="traits">${m.traits.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+    <div class="stamps">${stamp(met.found.includes(m.id), "search", "נמצא<br>בחיפוש")}${stamp(met.game.includes(m.id), "house", "נפגש<br>במשחק")}${stamp(met.sticker.includes(m.id), "qr", "יצא<br>מהמדבקה")}</div>
+    <div class="acts">
+      <button class="btn" data-story="${m.id}">${ICON.sound}הסיפור</button>
+      ${ar ? `<button class="btn" data-talk="${m.id}">${ICON.talk}המפלצת מדברת</button>${whoChips}` : ""}
+    </div>
+    <div class="pnum">${n}</div></div>`;
+}
+function monsterBack(m, n) {
+  const story = MONSTER_STORIES[m.id] || {};
+  const ar = AR_MONSTERS[pad2(m.id)];
+  const drawings = Array.from({ length: m.drawings }, (_, i) => `<button class="polaroid" data-img="${asset(m.id, `drawing${i}.webp`)}"><img src="${asset(m.id, `drawing${i}.webp`)}" alt="" loading="lazy"><span>נור צייר</span></button>`).join("");
+  const clips = m.clips.length ? `<div class="films" aria-label="סרטונים">${ICON.film}${m.clips.map((c, i) => `<button data-video="${pad2(c)}" aria-label="סרטון ${i + 1}">${m.clips.length > 1 ? i + 1 : ICON.play}</button>`).join("")}</div>` : "";
+  return `<div class="pg">
+    <h3 class="stitle">${esc(story.title || m.name)}</h3>
+    ${story.illustration ? `<figure class="frame ill-frame"><img src="${story.illustration}" alt="" loading="lazy"></figure>` : ""}
+    <p class="stext">${esc(story.text || "")}</p>
+    <div class="extras">${drawings}${clips}
+      <a class="btn" href="index.html#/color/${m.id}">${ICON.brush}לצבוע</a>
+      ${ar ? `<a class="btn" href="ar.html?m=${pad2(m.id)}&floor=1">${ICON.floor}על הרצפה</a>` : ""}
+    </div>
+    <div class="pnum">${n}</div></div>`;
+}
+function artPage() {
+  const art = [...(app.art || [])].reverse().slice(0, 9);
+  return `<div class="pg toc"><h2>הציורים שלי</h2>${art.length
+    ? `<div class="art-grid">${art.map(a => `<button data-img="${a.data}"><img src="${a.data}" alt="ציור"></button>`).join("")}</div>`
+    : `<p class="empty-note">עוד אין כאן ציורים.<br>ציור שמציירים בפינת הציור נשמר בדף הזה.</p>`}</div>`;
+}
+function endPage() {
+  return `<div class="pg title-pg">${ORN}<h1 style="font-size:60px">סוף…<br>בינתיים</h1><p>אולי עוד מפלצת<br>מתחבאת איפשהו בבית?</p>${ORN}</div>`;
+}
+
+// The page list: the title and the contents, two pages for each monster, the drawings and the end.
+const pages = [titlePage, contentsPage];
+MONSTERS.forEach(m => { pages.push(n => monsterFront(m, n), n => monsterBack(m, n)); });
+pages.push(artPage, endPage);
+const pageOf = id => 2 + MONSTERS.findIndex(m => m.id === id) * 2;
+
+/* ---------------- layout ---------------- */
+const book = $("#book"), R = $("#pageR"), L = $("#pageL");
+let spread = true, k = 1, at = 0, busy = false;
+function layout() {
+  const w = innerWidth, h = innerHeight;
+  spread = w > h * 1.05 && w >= 640;
+  book.classList.toggle("single", !spread);
+  const room = { w: w - (spread ? 170 : 24), h: h - (spread ? 110 : 190) };
+  const pageW = Math.min(spread ? room.w / 2 : room.w, room.h * 600 / 840);
+  k = pageW / 600;
+  document.documentElement.style.setProperty("--bw", `${pageW * (spread ? 2 : 1)}px`);
+  document.documentElement.style.setProperty("--bh", `${pageW * 840 / 600}px`);
+  document.documentElement.style.setProperty("--cw", `${pageW}px`);
+  document.documentElement.style.setProperty("--ch", `${pageW * 840 / 600}px`);
+  if (spread && at % 2) at -= 1;
+  show();
+}
+const sheet = i => (i >= 0 && i < pages.length ? `<div class="paper"></div><div class="sheet" style="transform:scale(${k})">${pages[i](i + 1)}</div>` : `<div class="paper"></div>`);
+function fill(slot, i) { slot.innerHTML = sheet(i); }
+function show() {
+  fill(R, at);
+  if (spread) fill(L, at + 1);
+  $("#prev").disabled = at <= 0;
+  $("#next").disabled = at + (spread ? 2 : 1) >= pages.length;
+}
+
+/* ---------------- turning pages ---------------- */
+function turn(dir) {
+  const step = spread ? 2 : 1, to = at + dir * step;
+  if (busy || to < 0 || to >= pages.length) return;
+  busy = true; stopVoice(); rustle();
+  const leaf = document.createElement("div");
+  if (spread) {
+    // Forward, the left page turns over onto the right; back, the right page turns over onto the left.
+    leaf.className = `leaf ${dir > 0 ? "from-left" : "from-right"}`;
+    leaf.innerHTML = `<div class="face front right-face">${sheet(dir > 0 ? at + 1 : at)}</div><div class="face back">${sheet(dir > 0 ? to : to + 1)}</div>`;
+    book.append(leaf);
+    if (dir > 0) fill(L, to + 1); else fill(R, to);
+  } else {
+    // One page at a time: it lifts away (forward) or comes back down (back).
+    leaf.className = `leaf ${dir > 0 ? "from-left" : "from-right"}`;
+    leaf.innerHTML = `<div class="face front">${sheet(dir > 0 ? at : to)}</div>`;
+    book.append(leaf);
+    if (dir > 0) fill(R, to);
+  }
+  const done = () => {
+    if (!leaf.isConnected) return;
+    at = to; leaf.remove(); show(); busy = false;
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => leaf.classList.add("go")));
+  leaf.addEventListener("transitionend", e => { if (e.target === leaf && e.propertyName === "transform") done(); });
+  setTimeout(done, 1100);   // in case no transition runs (reduced motion, a hidden tab)
+}
+function goTo(i) {
+  stopVoice();
+  at = spread ? i - (i % 2) : i;
+  show();
+}
+$("#next").addEventListener("click", () => turn(1));
+$("#prev").addEventListener("click", () => turn(-1));
+$("#contents").addEventListener("click", () => { openBook(); goTo(1); });
+addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") turn(1);
+  if (e.key === "ArrowRight") turn(-1);
+  if (e.key === "Escape") closeViewer();
+});
+// A swipe: pulling the page from left to right turns forward (as the left page goes over to the right).
+let down = null;
+book.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; });
+book.addEventListener("pointerup", e => {
+  if (!down) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  down = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx > 0 ? 1 : -1);
+});
+
+/* ---------------- what the buttons on the pages do ---------------- */
+book.addEventListener("click", e => {
+  const b = e.target.closest("button, a");
+  if (!b || b.closest(".leaf")) return;
+  const d = b.dataset;
+  if (d.goto) { rustle(); goTo(pageOf(+d.goto)); }
+  else if (d.story) play(MONSTER_STORIES[+d.story]?.voice + AUDIO_V, b);
+  else if (d.talk) {
+    const nn = pad2(+d.talk), emil = who === "emil" && AR_MONSTERS[nn]?.emil;
+    play(emil ? `media/ar/emil/${nn}.mp3` : `media/ar/${nn}.mp3`, b);
+  }
+  else if (d.who) {
+    who = d.who;
+    try { localStorage.setItem("nur-kids.ar-who", who); } catch { /* private mode */ }
+    for (const c of book.querySelectorAll("[data-who]")) c.setAttribute("aria-pressed", String(c.dataset.who === who));
+  }
+  else if (d.img) openViewer(d.img);
+  else if (d.video) openViewer(null, `media/video/${d.video}.mp4`);
+});
+function openViewer(img, video) {
+  stopVoice();
+  $("#viewerImg").hidden = !img; $("#viewerVideo").hidden = !video;
+  if (img) $("#viewerImg").src = img;
+  if (video) { const v = $("#viewerVideo"); v.src = video; v.muted = muted; v.play().catch(() => {}); }
+  $("#viewer").hidden = false;
+}
+function closeViewer() { $("#viewerVideo").pause(); $("#viewer").hidden = true; }
+$("#viewerClose").addEventListener("click", closeViewer);
+
+/* ---------------- opening the book ---------------- */
+function openBook() {
+  const cover = $("#cover");
+  if (cover.classList.contains("open")) return;
+  cover.classList.add("open");
+  book.hidden = false; $("#next").hidden = false; $("#prev").hidden = false;
+  setTimeout(() => { cover.hidden = true; }, 1000);
+}
+$("#cover").addEventListener("click", () => { rustle(); openBook(); });
+addEventListener("resize", layout);
+layout();
+// book.html#NN: straight to that monster, the cover already open.
+const start = /^#(\d{1,2})$/.exec(location.hash);
+if (start && MONSTERS.some(m => m.id === +start[1])) { $("#cover").hidden = true; openBook(); goTo(pageOf(+start[1])); }
