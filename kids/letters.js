@@ -5,7 +5,7 @@
 // letters (and kuf) down to 160. Strokes are listed in the order a child draws them, each one in the direction the
 // pencil moves. Letters are laid out right to left; the coordinates inside a letter are ordinary (x grows rightward).
 const LETTER_STROKES = {
-  "א": { w: 80, d: ["M10 6 L70 96", "M68 6 Q68 30 34 42", "M46 60 Q20 70 18 96"] },
+  "א": { w: 86, d: ["M14 6 L80 96", "M77 6 L75 30 Q73 50 55 58", "M36 38 Q18 46 16 66 L12 96"] },   // traced from Arial
   "ב": { w: 84, d: ["M10 6 H60 Q70 6 70 16 V94", "M84 96 H6"] },
   "ג": { w: 55, d: ["M12 6 H30 Q40 6 40 16 V96", "M40 62 L16 96"] },
   "ד": { w: 80, d: ["M6 6 H76", "M62 6 V96"] },
