@@ -176,6 +176,10 @@ button { cursor: pointer; }
 .title-pg .frame { width: 360px; height: 360px; border-radius: 50%; overflow: hidden; padding: 0; }
 .title-pg .frame img { width: 100%; height: 100%; object-fit: cover; }
 .title-pg .frame::before, .title-pg .frame::after { display: none; }
+.family-pg h2 { font-family: "Suez One", serif; font-size: 50px; margin: 0 0 18px; color: #6a2a10; }
+.family-frame { width: 470px; height: 627px; padding: 10px; }
+.family-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.family-pg p { font-size: 24px; margin: 26px 0 0; font-style: italic; color: var(--ink-soft); }
 .toc h2 { font-family: "Suez One", serif; font-size: 44px; margin: 0 0 14px; }
 .toc-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 8px; width: 100%; }
 .toc-grid button { border: 0; background: none; padding: 2px; display: grid; justify-items: center; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.05; }

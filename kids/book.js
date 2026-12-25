@@ -81,9 +81,12 @@ function titlePage() {
     <p>כל 45 המפלצות שגרות בבית של נור ואמיל,<br>כל אחת בדף שלה.</p>
     <figure class="frame"><img src="media/people/emil-and-nur.webp" alt="נור ואמיל"></figure>${ORN}</div>`;
 }
-function contentsPage() {
-  const items = MONSTERS.map(m => `<button data-goto="${m.id}"><img src="${asset(m.id, "sticker.webp")}" alt="">${esc(m.name)}</button>`).join("");
-  return `<div class="pg toc"><h2>תוכן העניינים</h2><div class="toc-grid">${items}</div></div>`;
+// The whole family in one picture, in the house's own drawn style (media/book/family.webp). The monsters' rail does
+// the contents' job.
+function familyPage() {
+  return `<div class="pg family-pg">${ORN}<h2>כל המשפחה</h2>
+    <figure class="frame family-frame"><img src="media/book/family.webp?v=1" alt="כל 45 המפלצות עם נור ואמיל על מדרגות העץ בסלון"></figure>
+    <p>נור, אמיל ו־45 המפלצות שגרות איתם בבית</p></div>`;
 }
 function monsterFront(m, n) {
   const ar = AR_MONSTERS[pad2(m.id)];
@@ -128,7 +131,7 @@ function endPage() {
 }
 
 // The page list: the title and the contents, two pages for each monster, the drawings and the end.
-const pages = [titlePage, contentsPage];
+const pages = [titlePage, familyPage];
 MONSTERS.forEach(m => { pages.push(n => monsterFront(m, n), n => monsterBack(m, n)); });
 pages.push(artPage, endPage);
 const pageOf = id => 2 + MONSTERS.findIndex(m => m.id === id) * 2;
@@ -266,7 +269,7 @@ function printColoring(id) {
   $("#askImg").src = src;
   $("#printImg").src = src;
   $("#printAsk").hidden = false;
-  play("kids/assets/voice/print_ask.mp3?v=1", null);
+  play("kids/assets/voice/print_ask.mp3?v=2", null);
 }
 $("#askYes").addEventListener("click", () => {
   stopVoice();
