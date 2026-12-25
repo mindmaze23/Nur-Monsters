@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מפלצת חדשה לספר</title>
+<meta name="claude:search" content="דף שליחה של ציור מפלצת חדשה לספר המפלצות של הילדים. מצלמים את הציור, כותבים שם ואיפה היא גרה בבית ושולחים. למטה רואים את הציורים שנשלחו ומה מצבם: מחכה לבדיקה, הצעה שמחכה לאישור, בעבודה או נכנסה לספר.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a1b4d);--ink:light-dark(#2a1b4d,#fff4cc);--card:light-dark(#fffdf5,#3a2a66);--soft:light-dark(#6b5a8f,#cfc2f0);--pink:#ff4f8b;--line:light-dark(#2a1b4d,#fff4cc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Fredoka,"Varela Round",Arial,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.lead{margin:0 0 22px;color:var(--soft);font-size:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:min(62vh,460px);background:var(--card);border:4px dashed var(--line);border-radius:28px;cursor:pointer;text-align:center;padding:18px;overflow:hidden}
+.drop.has{border-style:solid}
+.drop img{max-width:100%;max-height:min(58vh,430px);border-radius:14px;object-fit:contain}
+.drop svg{width:92px;height:92px}
+.drop b{font-size:24px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+form{display:flex;flex-direction:column;gap:14px;background:var(--card);border-radius:28px;padding:20px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+label small{font-weight:400;color:var(--soft)}
+input[type=text],textarea{font:inherit;font-size:17px;color:var(--ink);background:transparent;border:2.5px solid var(--line);border-radius:14px;padding:11px 13px}
+textarea{min-height:92px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,.drop:focus-within{outline:4px solid var(--pink);outline-offset:2px}
+button{font:inherit;font-weight:700;font-size:20px;min-height:54px;border:0;border-radius:999px;background:var(--pink);color:#fff;cursor:pointer;padding:0 24px}
+button:disabled{opacity:.5;cursor:default}
+.msg{min-height:1.5em;margin:0;font-weight:600}
+h2{font-size:30px;line-height:1.1;margin:40px 0 14px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.item{background:var(--card);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.item img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#fff}
+.item h3{margin:0;font-size:20px}
+.item p{margin:0;font-size:15px;color:var(--soft);white-space:pre-line}
+.tag{align-self:flex-start;font-size:14px;font-weight:600;border-radius:999px;padding:3px 12px;background:var(--bg);border:2px solid var(--line)}
+.tag.proposed{background:var(--pink);color:#fff;border-color:var(--pink)}
+.tag.done{background:#2a1b4d;color:#ffd23f}
+.empty{color:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.drop{transition:transform .15s}.drop:hover{transform:rotate(-.6deg)}}
+</style>
+</head>
+<body>
+<main>
+  <h1>מפלצת חדשה לספר</h1>
+  <p class="lead">מצלמים את הציור של נור ושולחים. לפני שמתחילים לבנות אותה מגיעה אליכם הצעה עם המחיר, ורק אחרי האישור שלכם היא נכנסת לספר, למשחק ולמדבקות.</p>
+  <div class="grid">
+    <div class="drop" id="drop">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="16" width="52" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M22 16l5-7h10l5 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="35" r="10" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+      <b id="dropText">לצלם או לבחור את הציור</b>
+      <img id="preview" alt="הציור שנבחר" hidden>
+      <input type="file" id="file" accept="image/*" aria-label="ציור המפלצת">
+    </div>
+    <form id="form">
+      <label>איך קוראים לה? <small>אם עוד אין שם, נציע שם לפי הציור</small>
+        <input type="text" id="name" maxlength="40" autocomplete="off"></label>
+      <label>איפה היא גרה בבית? <small>למשל: בעציץ במרפסת, מתחת למיטה בחדר הילדים</small>
+        <input type="text" id="home" maxlength="120" autocomplete="off"></label>
+      <label>מה עוד כדאי לדעת עליה? <small>מה היא אוהבת, מה היא עושה, מה נור סיפר</small>
+        <textarea id="note" maxlength="800"></textarea></label>
+      <button type="submit" id="send" disabled>לשלוח את המפלצת</button>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+  </div>
+  <h2>מפלצות שנשלחו</h2>
+  <div class="list" id="list"><p class="empty">טוען…</p></div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const STATUS = {
+  new: "נשלחה, מחכה לבדיקה",
+  proposed: "יש הצעה, מחכה לאישור שלכם",
+  approved: "אושרה, בעבודה",
+  done: "נכנסה לספר!",
+  declined: "לא נכנסה"
+};
+let picked = null, db = null, assets = null, busy = false;
+
+function setMsg(t) { $("msg").textContent = t; }
+function ready() { $("send").disabled = busy || !picked || !db || !assets; }
+
+// A phone photo is shrunk to at most 2048 px on its long side, as JPEG: plenty for the 3D model and the sticker.
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error("shrink")), "image/jpeg", 0.9);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("read")); };
+    img.src = url;
+  });
+}
+
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  setMsg("");
+  try {
+    picked = await shrink(f);
+    $("preview").src = URL.createObjectURL(picked);
+    $("preview").hidden = false;
+    $("dropText").textContent = "לבחור ציור אחר";
+    $("drop").classList.add("has");
+  } catch {
+    picked = null;
+    setMsg("לא הצלחתי לפתוח את התמונה. אפשר לנסות תמונה אחרת.");
+  }
+  ready();
+});
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!picked || !db || !assets || busy) return;
+  busy = true; ready(); setMsg("שולח…");
+  try {
+    const up = await assets.upload(picked);
+    const now = new Date();
+    const id = now.getTime() + "-" + Math.random().toString(36).slice(2, 7);
+    await db.doc("submissions/" + id).set({
+      asset: up.id,
+      name: $("name").value.trim(),
+      home: $("home").value.trim(),
+      note: $("note").value.trim(),
+      at: now.toLocaleString("he-IL"),
+      sent: now.getTime(),
+      status: "new"
+    });
+    picked = null;
+    $("form").reset(); $("file").value = "";
+    $("preview").hidden = true; $("preview").removeAttribute("src");
+    $("dropText").textContent = "לצלם או לבחור את הציור";
+    $("drop").classList.remove("has");
+    setMsg("נשלחה! כשההצעה תהיה מוכנה תקבלו הודעה.");
+  } catch (err) {
+    setMsg("השליחה לא הצליחה: " + (err && err.message ? err.message : "נסו שוב בעוד רגע."));
+  }
+  busy = false; ready();
+});
+
+function card(d) {
+  const v = d.data();
+  const el = document.createElement("div");
+  el.className = "item";
+  const img = document.createElement("img");
+  img.alt = "הציור"; img.loading = "lazy";
+  if (typeof v.asset === "string") img.src = "/_blob/" + encodeURIComponent(v.asset);
+  const h = document.createElement("h3"); h.textContent = v.name || "מפלצת בלי שם עדיין";
+  const tag = document.createElement("span");
+  tag.className = "tag " + (STATUS[v.status] ? v.status : "new");
+  tag.textContent = STATUS[v.status] || STATUS.new;
+  el.append(img, h, tag);
+  for (const t of [v.home, v.proposal, v.at]) {
+    if (!t) continue;
+    const p = document.createElement("p"); p.textContent = String(t); el.append(p);
+  }
+  return el;
+}
+
+function render(snap) {
+  const docs = [...snap.docs].sort((a, b) => (b.data().sent || 0) - (a.data().sent || 0));
+  const list = $("list");
+  list.replaceChildren(...(docs.length ? docs.map(card) : [Object.assign(document.createElement("p"), { className: "empty", textContent: "עוד לא נשלחו מפלצות." })]));
+}
+
+(async () => {
+  const c = window.claude;
+  if (!c || !c.use) { $("list").innerHTML = '<p class="empty">צריך לפתוח את הדף מתוך claude.ai.</p>'; return; }
+  [db, assets] = await Promise.all([c.use("db"), c.use("assets")]);
+  if (!db || !assets) {
+    $("list").innerHTML = '<p class="empty">כדי לשלוח צריך להיות מחוברים לחשבון שהדף שייך לו.</p>';
+    ready(); return;
+  }
+  ready();
+  const timer = setTimeout(() => { $("list").innerHTML = '<p class="empty">הרשימה לא נטענה. אפשר לרענן את הדף.</p>'; }, 10000);
+  db.collection("submissions").onSnapshot(s => { clearTimeout(timer); render(s); }, () => { clearTimeout(timer); $("list").innerHTML = '<p class="empty">הרשימה לא נטענה. אפשר לרענן את הדף.</p>'; });
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

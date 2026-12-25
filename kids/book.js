@@ -126,8 +126,12 @@ function artPage() {
     ? `<div class="art-grid">${art.map(a => `<button data-img="${a.data}"><img src="${a.data}" alt="ציור"></button>`).join("")}</div>`
     : `<p class="empty-note">עוד אין כאן ציורים.<br>ציור שמציירים בפינת הציור נשמר בדף הזה.</p>`}</div>`;
 }
+// The last page: a new drawing of Nur's goes to a private upload page on claude.ai (tools/new-monster/upload.html);
+// docs/new-monster.md says what happens to it from there.
+const NEW_MONSTER_URL = "https://claude.ai/artifact/8SKbuWG2Zynfg8emvXUGi9";
 function endPage() {
-  return `<div class="pg title-pg">${ORN}<h1 style="font-size:60px">סוף…<br>בינתיים</h1><p>אולי עוד מפלצת<br>מתחבאת איפשהו בבית?</p>${ORN}</div>`;
+  return `<div class="pg title-pg">${ORN}<h1 style="font-size:60px">סוף…<br>בינתיים</h1><p>אולי עוד מפלצת<br>מתחבאת איפשהו בבית?</p>
+    <a class="btn new-monster" href="${NEW_MONSTER_URL}" target="_blank" rel="noopener">${ICON.pencil}יש לנו מפלצת חדשה!</a>${ORN}</div>`;
 }
 
 // The page list: the title and the contents, two pages for each monster, the drawings and the end.
