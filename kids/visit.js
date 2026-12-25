@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { createActor } from "./act.js";
+import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound } from "./park.js";
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
@@ -136,6 +137,9 @@ const contains = (b, p, pad) => ["x", "y", "z"].every(k => p[k] > b.min[k] + pad
   }
 }
 
+// The amusement park's rides (kids/park.js).
+const park = buildPark({ THREE, scene, texture });
+
 /* ---------------- where the brothers can walk ---------------- */
 // Walls come from the house itself, so nobody walks through one; door gaps stay open. Furniture comes from the
 // parents' viewer's own walking map (DATA.colliders), which leaves a way into every room: in a giant house the
@@ -156,6 +160,8 @@ for (const c of DATA.colliders) block(c[0] * GIANT, c[1] * GIANT, c[2] * GIANT, 
 // Every other piece of furniture a brother would bump into too (a pot, a chair leg), but not what he walks under (a
 // table top) or over (a rug), nor the few things the walking map leaves open on purpose (OPEN).
 for (const s of solid) if (!s.wall && s.min.y < 1.1 && s.max.y > .3 && !OPEN.test(s.n)) block(s.min.x, s.min.z, s.max.x, s.max.z);
+// The amusement park's rides stand on the floor too (a ladder's feet, a slide's pole).
+for (const r of RIDES) for (const b of r.block || []) block(...b);
 const free = (x, z) => x >= 0 && z >= 0 && x < NX * CELL && z < NZ * CELL && inside(x / GIANT, z / GIANT) && !blocked[cellOf(x, z)[0] + cellOf(x, z)[1] * NX];
 const walk = new Uint8Array(NX * NZ);
 for (let ix = 0; ix < NX; ix++) for (let iz = 0; iz < NZ; iz++) walk[ix + iz * NX] = free((ix + .5) * CELL, (iz + .5) * CELL) ? 1 : 0;
@@ -182,6 +188,71 @@ function nearestFree(ix, iz) {
   }
   return null;
 }
+/* ---------------- the high places (kids/park.js) ---------------- */
+// Each platform has its own little walking grid: its top, a brother's width in from the edges (nobody falls off),
+// less whatever stands on it. Flat things lying on it (papers, pencils) are walked over.
+const levels = new Map();
+for (const p of PLATFORMS) {
+  const nx = Math.ceil((p.x1 - p.x0) / CELL), nz = Math.ceil((p.z1 - p.z0) / CELL), g = new Uint8Array(nx * nz);
+  const stuff = solid.filter(s => s.min.y < p.y + 1.6 && s.max.y > p.y + .35 && s.max.x > p.x0 && s.min.x < p.x1 && s.max.z > p.z0 && s.min.z < p.z1);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = p.x0 + (i + .5) * CELL, z = p.z0 + (j + .5) * CELL;
+    g[i + j * nx] = x > p.x0 + MARGIN && x < p.x1 - MARGIN && z > p.z0 + MARGIN && z < p.z1 - MARGIN &&
+      !stuff.some(s => x > s.min.x - MARGIN && x < s.max.x + MARGIN && z > s.min.z - MARGIN && z < s.max.z + MARGIN) ? 1 : 0;
+  }
+  levels.set(p.id, { ...p, nx, nz, g });
+}
+const levelY = id => (id ? levels.get(id).y : 0);
+function freeOn(level, x, z) {
+  if (!level) return free(x, z);
+  const L = levels.get(level), i = Math.floor((x - L.x0) / CELL), j = Math.floor((z - L.z0) / CELL);
+  return i >= 0 && j >= 0 && i < L.nx && j < L.nz && !!L.g[i + j * L.nx];
+}
+// A walk on a level: the floor's own path finder, or a breadth-first search over a platform's small grid.
+function pathOn(level, fx, fz, tx, tz) {
+  if (!level) return findPath(fx, fz, tx, tz);
+  const L = levels.get(level), cell = (x, z) => [Math.max(0, Math.min(L.nx - 1, Math.floor((x - L.x0) / CELL))), Math.max(0, Math.min(L.nz - 1, Math.floor((z - L.z0) / CELL)))];
+  const near = ([a, b]) => { for (let r = 0; r < 30; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x = a + i, z = b + j; if (x >= 0 && z >= 0 && x < L.nx && z < L.nz && L.g[x + z * L.nx]) return x + z * L.nx; } return -1; };
+  const si = near(cell(fx, fz)), gi = near(cell(tx, tz));
+  if (si < 0 || gi < 0) return [];
+  const came = new Int32Array(L.nx * L.nz).fill(-2), q = [si];
+  came[si] = -1;
+  for (let h = 0; h < q.length && came[gi] === -2; h++) {
+    const i = q[h], x = i % L.nx, z = (i - x) / L.nx;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = x + dx, nz = z + dz, n = nx + nz * L.nx;
+      if (nx < 0 || nz < 0 || nx >= L.nx || nz >= L.nz || !L.g[n] || came[n] !== -2) continue;
+      if (dx && dz && (!L.g[x + dx + z * L.nx] || !L.g[x + (z + dz) * L.nx])) continue;
+      came[n] = i; q.push(n);
+    }
+  }
+  if (came[gi] === -2) return [];
+  const pts = [];
+  for (let i = gi; i !== -1; i = came[i]) pts.unshift(new THREE.Vector2(L.x0 + (i % L.nx + .5) * CELL, L.z0 + (Math.floor(i / L.nx) + .5) * CELL));
+  const clear = (a, b) => { const n = Math.ceil(a.distanceTo(b) / .1); for (let k = 1; k < n; k++) if (!freeOn(level, a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n)) return false; return true; };
+  const out = [new THREE.Vector2(fx, fz)];
+  let k = 0;
+  while (k < pts.length - 1) { let j = pts.length - 1; while (j > k + 1 && !clear(out[out.length - 1], pts[j])) j--; out.push(pts[j]); k = j; }
+  if (pts.length === 1) out.push(pts[0]);
+  return out.slice(1);
+}
+// Which ride to take next to get from one level to another: the rides as a little map, searched breadth-first.
+function nextRide(from, to) {
+  from ??= null; to ??= null;
+  if (from === to) return null;
+  const seen = new Map([[from, null]]), q = [from];
+  while (q.length) {
+    const at = q.shift();
+    for (const r of RIDES) {
+      const a = r.from.level ?? null, b = r.to.level ?? null;
+      if (a !== at || seen.has(b)) continue;
+      seen.set(b, r); q.push(b);
+      if (b === to) { let ride = r; while ((seen.get(ride.from.level ?? null)) ) ride = seen.get(ride.from.level ?? null); return ride; }
+    }
+  }
+  return null;
+}
+
 function findPath(fx, fz, tx, tz) {
   const start = nearestFree(...cellOf(fx, fz)), goal = nearestFree(...cellOf(tx, tz));
   if (!start || !goal) return [];
@@ -251,7 +322,8 @@ function makeKid(name, height) {
   mark.rotation.x = -Math.PI / 2; mark.visible = false;
   scene.add(sprite, shadow, mark);
   return { name, height, aspects, frames, mat, sprite, shadow, mark,
-    pos: new THREE.Vector3(), path: [], facing: 1, moving: false, t: 0, trail: [], on: true, movedAt: 0, heading: .5 };
+    pos: new THREE.Vector3(), path: [], facing: 1, moving: false, t: 0, trail: [], on: true, movedAt: 0, heading: .5,
+    level: null, ride: null, rideFree: true, goal: null, queued: null };
 }
 const kids = { nur: makeKid("nur", 1.05), emil: makeKid("emil", 1.38) };
 const other = k => kids[k.name === "nur" ? "emil" : "nur"];
@@ -282,18 +354,20 @@ function drawKid(k, dt) {
     frame = k.moving && step % 2 === 0 ? "walk" : (toCam < 0 ? "back_stand" : "stand");
     if (frame === "walk") flip = across >= 0 ? 1 : -1;
   }
+  if (k.ride) { frame = k.ride.frame; flip = k.ride.flip; }   // on a ride, the ride says how he looks
   if (k.mat.map !== k.frames[frame]) { k.mat.map = k.frames[frame]; k.mat.needsUpdate = true; }
-  const bob = k.moving ? Math.abs(Math.sin(k.t * Math.PI / STRIDE)) * .06 : 0;   // one little hop a step
+  const bob = k.moving && !k.ride ? Math.abs(Math.sin(k.t * Math.PI / STRIDE)) * .06 : 0;   // one little hop a step
   k.sprite.scale.set(k.height * k.aspects[frame] * flip, k.height, 1);
-  k.sprite.position.set(k.pos.x, bob, k.pos.z);
-  k.shadow.position.set(k.pos.x, .02, k.pos.z);
-  k.mark.position.set(k.pos.x, .03, k.pos.z);
+  k.sprite.position.set(k.pos.x, k.pos.y + bob, k.pos.z);
+  k.shadow.visible = k.on && !k.ride;
+  k.shadow.position.set(k.pos.x, k.pos.y + .02, k.pos.z);
+  k.mark.position.set(k.pos.x, k.pos.y + .03, k.pos.z);
   k.mark.visible = mode === "two" && k === hero;
 }
 const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 // Free floor, and not into the monster that is introducing itself (stepping away from it is fine).
 function open(k, x, z) {
-  if (!free(x, z)) return false;
+  if (!freeOn(k.level, x, z)) return false;
   if (!show || show.step !== "talk" && show.step !== "down") return true;
   const p = show.m.root.position, before = Math.hypot(k.pos.x - p.x, k.pos.z - p.z), after = Math.hypot(x - p.x, z - p.z);
   return after > 1.2 || after > before;
@@ -561,13 +635,14 @@ function setMode(next) {
   if (!kids.nur.placed) {
     for (const k of Object.values(kids)) {
       const c = nearestFree(...cellOf(START[k.name][0], START[k.name][1]));
-      k.pos.set((c[0] + .5) * CELL, 0, (c[1] + .5) * CELL); k.placed = true;
+      k.pos.set((c[0] + .5) * CELL, 0, (c[1] + .5) * CELL); k.placed = true; k.level = null;
     }
   }
   hero = solo ? kids[next] : kids[hero?.name || "nur"];
   kids.nur.on = !solo || next === "nur";
   kids.emil.on = !solo || next === "emil";
-  if (!other(hero).on) { other(hero).pos.copy(hero.pos); other(hero).heading = hero.heading; }
+  for (const k of Object.values(kids)) { k.goal = null; k.queued = null; }
+  if (!other(hero).on) { other(hero).pos.copy(hero.pos); other(hero).heading = hero.heading; other(hero).level = hero.level; other(hero).ride = null; }
   theta = hero.heading;
   $("#swapBtn").hidden = next === "two";
   $("#swapImg").src = `kids/assets/avatars/${other(hero).name}_stand.webp`;
@@ -585,7 +660,8 @@ $("#swapBtn").addEventListener("click", () => {
   const next = other(hero);
   if (mode === "nur" || mode === "emil") {
     // One brother at a time: the other takes his place.
-    next.pos.copy(hero.pos); next.facing = hero.facing; next.heading = hero.heading;
+    if (hero.ride) return;
+    next.pos.copy(hero.pos); next.facing = hero.facing; next.heading = hero.heading; next.level = hero.level;
     setMode(next.name);
   } else {
     // Together: the follower leads now.
@@ -612,15 +688,58 @@ function tap(clientX, clientY) {
   const hit = raycaster.intersectObjects(targets, false)[0];
   let id = null;
   for (let o = hit?.object; o && id == null; o = o.parent) id = o.userData?.monster ?? null;
+  if (hero.ride) return;
   if (id != null) {
     const m = byId.get(id);
-    pendingVisit = { m, kid: hero };
-    hero.path = findPath(hero.pos.x, hero.pos.z, m.floor.x, m.floor.z);
+    pendingVisit = null;
+    goTo(hero, m.level ?? null, m.floor.x, m.floor.z, m);
     sfx("tap");
     return;
   }
+  // A ride's circle or arrow: walk to it (by other rides if it is on another level), and it starts.
+  const rideHit = raycaster.intersectObjects(park.marks, false)[0];
+  if (rideHit) {
+    const r = RIDES.find(r => r.id === rideHit.object.userData.ride);
+    pendingVisit = null; goTo(hero, r.from.level ?? null, r.from.x, r.from.z);
+    sfx("tap");
+    return;
+  }
+  // A high place or the floor, whichever the tap meets first.
   const p = new THREE.Vector3();
-  if (raycaster.ray.intersectPlane(floorPlane, p)) { pendingVisit = null; hero.path = findPath(hero.pos.x, hero.pos.z, p.x, p.z); }
+  const onFloor = raycaster.ray.intersectPlane(floorPlane, p) ? raycaster.ray.origin.distanceTo(p) : Infinity;
+  const lid = raycaster.intersectObjects(park.picks, false)[0];
+  pendingVisit = null;
+  if (lid && lid.distance < onFloor) goTo(hero, lid.object.userData.level, lid.point.x, lid.point.z);
+  else if (onFloor < Infinity) goTo(hero, null, p.x, p.z);
+}
+// Sending a brother somewhere, maybe on another level: he walks to the next ride on the way, it carries him, and so
+// on until he is on the right level; then he walks to the spot (and visits the monster there, if there is one).
+function goTo(k, level, x, z, visit) {
+  k.goal = { level: level ?? null, x, z, visit };
+  route(k);
+}
+function route(k) {
+  const g = k.goal;
+  if (!g || k.ride) return;
+  if ((k.level ?? null) === g.level) {
+    k.path = pathOn(k.level, k.pos.x, k.pos.z, g.x, g.z);
+    if (g.visit) pendingVisit = { m: g.visit, kid: k };
+    k.goal = null;
+    return;
+  }
+  const r = nextRide(k.level, g.level);
+  if (!r) { k.goal = null; return; }
+  k.goal.ride = r;
+  k.path = pathOn(k.level, k.pos.x, k.pos.z, r.from.x, r.from.z);
+  if (!k.path.length && Math.hypot(k.pos.x - r.from.x, k.pos.z - r.from.z) > 1) k.goal = null;   // no way there
+}
+// Riding: the brother is carried; in Together, his brother takes the same ride half a second behind him.
+function beginRide(k, r) {
+  startRide(THREE, k, r);
+  k.rideFree = false;
+  rideSound(r.kind, muted);
+  if (mode === "together" && k === hero) { other(k).queued = { r, at: simTime + clock.elapsedTime + .5 }; other(k).path = []; }
+  hero.trail.length = 0;
 }
 // No camera control: a short press without moving is a tap (walk there, or visit the monster touched).
 let downAt = null;
@@ -659,10 +778,19 @@ function tick(dt, now) {
   for (const k of players) {
     const controlled = mode === "two" || k === hero;
     k.moving = false;
+    if (k.ride) {
+      k.moving = true; k.movedAt = now;
+      if (stepRide(THREE, k, dt, levelY)) { if (k.goal) route(k); }
+      continue;
+    }
+    if (k.queued && now >= k.queued.at) { const q = k.queued; k.queued = null; beginRide(k, q.r); continue; }
+    // A trip that was interrupted (a monster stepped in to say hello) carries on afterwards.
+    if (k.goal && !k.path.length && !show && !(k.goal.ride && Math.hypot(k.pos.x - k.goal.ride.from.x, k.pos.z - k.goal.ride.from.z) < .9)) route(k);
     if (!controlled) continue;
     const [turn, go] = keyDir(k);
+    k.keyed = !!(turn || go);
     if (turn || go) {
-      k.path = []; if (k === hero) pendingVisit = null;
+      k.path = []; k.goal = null; if (k === hero) pendingVisit = null;
       k.heading -= turn * TURN * dt;
       if (turn) k.facing = turn > 0 ? 1 : -1;
       if (go) {
@@ -678,8 +806,19 @@ function tick(dt, now) {
       if (stepKid(k, k.path[0], dt, SPEED, camRight)) k.path.shift();
     }
   }
+  // Rides start when a brother steps into a ride's circle on his level: walking there with the keys, arriving
+  // where he was sent, or on his way to a ride his trip needs (not just passing through on the way somewhere else).
+  // After a ride, a circle he lands in waits until he has stepped out of it.
+  for (const k of players) {
+    if (k.ride || k.queued || (mode === "together" && k !== hero)) continue;
+    let inRing = null;
+    for (const r of RIDES) if ((r.from.level ?? null) === (k.level ?? null) && Math.hypot(k.pos.x - r.from.x, k.pos.z - r.from.z) < .9) inRing = r;
+    if (!inRing) { k.rideFree = true; continue; }
+    const meant = k.goal?.ride === inRing || (!k.goal && (k.keyed || !k.path.length));
+    if (k.rideFree && meant && !(show && show.kid === k)) beginRide(k, inRing);
+  }
   // Together: the other brother follows a little behind, along the same footsteps.
-  if (mode === "together") {
+  if (mode === "together" && !hero.ride && !other(hero).ride && !other(hero).queued) {
     const b = other(hero), tr = hero.trail;
     const last = tr[tr.length - 1];
     if (!last || last.distanceTo(new THREE.Vector2(hero.pos.x, hero.pos.z)) > .1) tr.push(new THREE.Vector2(hero.pos.x, hero.pos.z));
@@ -697,7 +836,7 @@ function tick(dt, now) {
     for (const m of monsters) {
       // A monster met before does not introduce itself again: it just stands at home and moves a little.
       if (m.cool || S.visited.includes(m.id)) continue;
-      const k = players.find(k => (mode === "two" || k === hero) && Math.hypot(k.pos.x - m.floor.x, k.pos.z - m.floor.z) < MEET);
+      const k = players.find(k => (mode === "two" || k === hero) && !k.ride && (k.level ?? null) === (m.level ?? null) && Math.hypot(k.pos.x - m.floor.x, k.pos.z - m.floor.z) < MEET);
       if (k) { pendingVisit = null; startVisit(m, k); break; }
     }
     if (pendingVisit && !pendingVisit.kid.path.length && !show) {
@@ -706,6 +845,7 @@ function tick(dt, now) {
     }
   }
   if (show) runVisit(dt);
+  park.update(now);
   // A monster is ready to introduce itself again once every brother has left its room.
   if (now - lastRoomCheck > .5) {
     lastRoomCheck = now;
@@ -758,6 +898,11 @@ function tick(dt, now) {
   let want = { ...WALK, back: mode === "two" && span < 16 ? Math.max(WALK.back, 3 + span * .8) : WALK.back };
   let wantTheta = lead ? lead.heading : theta;
   const close = show && (show.step === "down" || show.step === "talk");
+  // On a ride the camera watches from the ride's own side, a little further out.
+  if (lead?.ride && !close) {
+    const c = lead.ride.r.cam;
+    wantTheta = c.theta; want = { back: c.back, up: c.up, ahead: 0, aim: .9 };
+  }
   if (close) {
     // Behind the visitor and a little to the side, both of them in the picture.
     const kid = show.kid.pos, m = show.m.land && show.m.high ? show.m.land : show.m.root.position;
@@ -768,13 +913,13 @@ function tick(dt, now) {
   }
   const ease = 1 - Math.exp(-dt * (close ? 2.5 : 4));
   theta += angleTo(theta, wantTheta) * ease;
-  focus.y = 0;
+  focus.y = lead && !close ? lead.pos.y : (show ? show.kid.pos.y : 0);
   look.lerp(focus, ease);
   radius += (want.back - radius) * ease; camUp += (want.up - camUp) * ease;
   ahead += (want.ahead - ahead) * ease; aim += (want.aim - aim) * ease;
   const sx = Math.sin(theta), sz = Math.cos(theta);
-  camera.position.set(look.x + radius * sx, camUp, look.z + radius * sz);
-  camera.lookAt(look.x - ahead * sx, aim, look.z - ahead * sz);
+  camera.position.set(look.x + radius * sx, look.y + camUp, look.z + radius * sz);
+  camera.lookAt(look.x - ahead * sx, look.y + aim, look.z - ahead * sz);
   cutaway(players, now);
   // The shadow box moves in whole texels, so shadows do not crawl as the camera glides.
   const tx = Math.round(look.x / TEXEL) * TEXEL, tz = Math.round(look.z / TEXEL) * TEXEL;
@@ -804,7 +949,7 @@ function hits(a, b, box) {
 }
 function cutaway(players, now) {
   // A brother is looked at from his feet to his head, so a chair leg in front of the low camera goes too.
-  const targets = players.flatMap(k => [k.pos.clone().setY(.25), k.pos.clone().setY(.8), k.pos.clone().setY(1.25)]);
+  const targets = players.flatMap(k => [.25, .8, 1.25].map(h => k.pos.clone().setY(k.pos.y + h)));
   // The monster on show: walls in the way are lifted while it jumps down, furniture too once it stands talking,
   // but never the table it jumps off or the cupboard it lives on.
   const star = show && show.m.root.position.clone().setY(show.m.root.position.y + MONSTER_H * .6);
@@ -863,6 +1008,6 @@ window.__visit = {
     while (q.length) { const i = q.pop(), x = i % NX, z = (i - x) / NX; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, j = nx + nz * NX; if (nx >= 0 && nz >= 0 && nx < NX && nz < NZ && walk[j] && !seen[j]) { seen[j] = 1; q.push(j); } } }
     return monsters.filter(m => { const [x, z] = cellOf(m.floor.x, m.floor.z); return !seen[x + z * NX]; }).map(m => m.nn);
   },
-  kids, monsters, get mode() { return mode; }, get show() { return show; }, setMode, startVisit, findPath, camera, solid,
+  kids, monsters, get mode() { return mode; }, get show() { return show; }, setMode, startVisit, findPath, camera, solid, reachable, free, levels, freeOn, pathOn, nextRide, goTo, RIDES,
   step(seconds) { for (let i = 0; i < seconds * 30; i++) { simTime += 1 / 30; tick(1 / 30, clock.elapsedTime + simTime); } },
 };
