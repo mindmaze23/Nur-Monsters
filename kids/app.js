@@ -11,7 +11,7 @@ const inRoom = key => MONSTERS.filter(m => m.room === key);
 const ASSET_V = "?v=3";
 const asset = (id, file) => `kids/assets/m/${pad2(id)}/${file}${ASSET_V}`;
 // Bumped whenever recordings are replaced, so browsers fetch the new audio instead of a cached copy.
-const AUDIO_V = "?v=6";
+const AUDIO_V = "?v=7";
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
 const wait = ms => new Promise(r => setTimeout(r, ms));

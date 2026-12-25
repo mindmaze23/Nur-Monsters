@@ -8,7 +8,7 @@
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
-const ASSET_V = "?v=3", AUDIO_V = "?v=6";
+const ASSET_V = "?v=3", AUDIO_V = "?v=7";
 const asset = (id, file) => `kids/assets/m/${pad2(id)}/${file}${ASSET_V}`;
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const roomName = key => (ROOMS.find(r => r.key === key) || {}).name || "";

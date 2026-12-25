@@ -9,7 +9,7 @@ import { createActor } from "./act.js";
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
-const AUDIO_V = "?v=6", ASSET_V = "?v=2";
+const AUDIO_V = "?v=7", ASSET_V = "?v=2";
 const GIANT = 4;                 // the house is this many times bigger than real
 const SPEED = 4.0;               // walking speed, metres a second (a giant living room takes about five seconds)
 const TURN = 3.0;                // how fast the side keys turn a brother, radians a second
