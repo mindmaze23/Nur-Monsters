@@ -8,7 +8,7 @@
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
-const ASSET_V = "?v=2", AUDIO_V = "?v=6";
+const ASSET_V = "?v=3", AUDIO_V = "?v=6";
 const asset = (id, file) => `kids/assets/m/${pad2(id)}/${file}${ASSET_V}`;
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const roomName = key => (ROOMS.find(r => r.key === key) || {}).name || "";
@@ -259,14 +259,23 @@ book.addEventListener("click", e => {
   else if (d.img) openViewer(d.img);
   else if (d.video) openViewer(null, `media/video/${d.video}.mp4`);
 });
-// The coloring page alone on an A4 sheet, the monster's name in hollow letters to color in too.
+// Printing a coloring page: first the page is shown and the question asked, on screen and aloud; then it is printed
+// alone on an A4 sheet.
 function printColoring(id) {
-  const m = MONSTERS.find(x => x.id === id), img = $("#printImg");
-  $("#printName").textContent = m.name;
-  img.onload = () => { img.onload = null; window.print(); };
-  img.src = asset(id, "coloring.webp");
-  if (img.complete && img.naturalWidth) { img.onload = null; window.print(); }
+  const src = asset(id, "coloring.webp");
+  $("#askImg").src = src;
+  $("#printImg").src = src;
+  $("#printAsk").hidden = false;
+  play("kids/assets/voice/print_ask.mp3?v=1", null);
 }
+$("#askYes").addEventListener("click", () => {
+  stopVoice();
+  $("#printAsk").hidden = true;
+  const img = $("#printImg");
+  if (img.complete && img.naturalWidth) window.print();
+  else img.onload = () => { img.onload = null; window.print(); };
+});
+$("#askNo").addEventListener("click", () => { stopVoice(); $("#printAsk").hidden = true; });
 function openViewer(img, video) {
   stopVoice();
   $("#viewerImg").hidden = !img; $("#viewerVideo").hidden = !video;

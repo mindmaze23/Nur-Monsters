@@ -8,7 +8,7 @@ const byId = new Map(MONSTERS.map(m => [m.id, m]));
 const roomOf = key => ROOMS.find(r => r.key === key);
 const inRoom = key => MONSTERS.filter(m => m.room === key);
 // Bumped whenever monster images are replaced, so browsers fetch the new pictures.
-const ASSET_V = "?v=2";
+const ASSET_V = "?v=3";
 const asset = (id, file) => `kids/assets/m/${pad2(id)}/${file}${ASSET_V}`;
 // Bumped whenever recordings are replaced, so browsers fetch the new audio instead of a cached copy.
 const AUDIO_V = "?v=6";

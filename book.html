@@ -52,7 +52,18 @@
 <script src="monster-stories.js"></script>
 <script src="media/ar/monsters.js"></script>
 <!-- A coloring page as it is printed: the page alone, the monster's name to color in at the bottom. -->
-<div id="printSheet" class="print-sheet" aria-hidden="true"><img id="printImg" alt=""><div id="printName" class="print-name"></div></div>
+<div id="printSheet" class="print-sheet" aria-hidden="true"><img id="printImg" alt=""></div>
+<!-- Before printing: the page itself, and the question (on screen and spoken). -->
+<div id="printAsk" class="viewer print-ask" hidden>
+  <div class="ask-card">
+    <img id="askImg" alt="דף הצביעה">
+    <p>רוצים להדפיס את דף הצביעה הזה?</p>
+    <div class="ask-row">
+      <button class="btn" id="askYes">כן, להדפיס</button>
+      <button class="btn" id="askNo">לא עכשיו</button>
+    </div>
+  </div>
+</div>
 
 <script src="kids/letters.js"></script>
 <script src="media/write/cues.js"></script>
