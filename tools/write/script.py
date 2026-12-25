@@ -21,6 +21,10 @@ SAYS = {
     "25": "Tzlalí", "26": "Keshtón", "28": "Pás-pás", "29": "Shrirón", "30": "Kubík", "32": "Nitsóts",
     "34": "Givolón", "35": "Kochavúsh", "36": "Ponponít", "37": "Élef-áyin", "39": "Tamnúni",
     "43": "Raamón", "45": "Selkótz",
+    "01": "Kvárto", "03": "Teivón", "04": "Kartúsha", "05": "Mezigón", "07": "Briliánt", "12": "Rashrúsh",
+    "14": "Béigele", "15": "Gezerón", "17": "Levavón", "18": "Rivóni", "20": "Ananón", "21": "Gilufón",
+    "27": "Zachlíl", "31": "Kochaví", "33": "Tatspitán", "38": "Píksel", "40": "Shlúk", "41": "Karchón",
+    "42": "Ptilón", "44": "Migdalóni",
 }
 CLOSING = "אני מקווה שעזרתי לך ללמוד לכתוב!"
 
