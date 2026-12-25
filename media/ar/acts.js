@@ -195,4 +195,152 @@ const AR_ACTS = {
     { at: 8, move: "hop", fx: "hearts" },
     { at: 9, move: "bow" },
   ],
+  // Kvarto: four heads play riddles every evening; one asks, one answers, one shouts, one laughs.
+  "01": [
+    { at: 0, move: "hop" },
+    { at: 1, move: "shake" },
+    { at: 3, after: 2, move: "spin", fx: "stars" },
+    { at: 4, move: "bow" },
+  ],
+  // Teivon: "Shhh...", a little museum of lost things, opens the lid quietly; keeps secrets forever.
+  "03": [
+    { at: 1, move: "bow" },
+    { at: 3, after: 1.5, fx: "sparkles" },
+    { at: 4, move: "shake" },
+    { at: 6, move: "hop", fx: "hearts" },
+  ],
+  // Kartusha: builds a new palace from every scrap of cardboard; a tower today, a ship tomorrow.
+  "04": [
+    { at: 0, move: "hop" },
+    { at: 3, fx: "dust" },
+    { at: 4, move: "spin", fx: "stars" },
+    { at: 5, move: "bow" },
+  ],
+  // Mezigon: fills glasses with water at night and plays a whole song, "Ding! Dong!".
+  "05": [
+    { at: 0, move: "hop" },
+    { at: 3, after: 1.5, fx: "bubbles" },
+    { at: 4, move: "shake", fx: "notes" },
+    { at: 6, fx: "notes", times: 3, every: 0.4 },
+    { at: 7, move: "spin" },
+    { at: 8, move: "bow" },
+  ],
+  // Briliant: turns slowly in the morning sun and scatters little rainbows; sparkles in the dark.
+  "07": [
+    { at: 1, move: "bow" },
+    { at: 3, after: 1, move: "spin", fx: "sparkles" },
+    { at: 5, fx: "stars" },
+    { at: 6, move: "hop", fx: "sparkles" },
+  ],
+  // Rashrush: "Oh! You scared me!", everything startles him and he jumps and rustles.
+  "12": [
+    { at: 0, move: "hop" },
+    { at: 1, move: "shake" },
+    { at: 5, after: 1.5, move: "hop", fx: "dust" },
+    { at: 7, move: "shake" },
+  ],
+  // Beigele: "Kuku!", a little one-eyed friend lives in the hole; hide and seek all day.
+  "14": [
+    { at: 0, move: "hop", fx: "sparkles" },
+    { at: 2, move: "spin" },
+    { at: 4, after: 2, move: "shake" },
+    { at: 6, move: "hop", fx: "stars" },
+  ],
+  // Gezeron: leaves like an antenna, loves races under the ground and always comes first.
+  "15": [
+    { at: 0, move: "hop" },
+    { at: 3, move: "shake", fx: "leaves" },
+    { at: 4, after: 1.5, move: "spin", fx: "dust" },
+    { at: 5, move: "hop" },
+  ],
+  // Levavon: "Tuk, tuk...", collects heartbeats from hugs and makes a lullaby of them.
+  "17": [
+    { at: 0, fx: "hearts" },
+    { at: 2, move: "bow" },
+    { at: 4, fx: "hearts", times: 3, every: 0.5 },
+    { at: 5, after: 1, fx: "notes" },
+    { at: 6, move: "hop", fx: "hearts" },
+  ],
+  // Rivoni: "Mmm...", invents cream decorations and spins at the mirror; smells like cake.
+  "18": [
+    { at: 0, fx: "sparkles" },
+    { at: 2, move: "hop" },
+    { at: 4, after: 2.5, move: "spin", fx: "stars" },
+    { at: 5, fx: "hearts" },
+    { at: 6, move: "bow" },
+  ],
+  // Ananon: "Uuu...", floats above the wardrobe, forgets where it flies, sculpts itself into shapes.
+  "20": [
+    { at: 0, move: "shake" },
+    { at: 3, fx: "bubbles" },
+    { at: 5, move: "hop" },
+    { at: 6, after: 1, move: "spin", fx: "sparkles" },
+    { at: 7, move: "bow" },
+  ],
+  // Gilufon: carves triangles, circles and stars in wood and sorts the chips by shape.
+  "21": [
+    { at: 0, move: "bow" },
+    { at: 3, move: "shake", fx: "dust" },
+    { at: 3, after: 2, fx: "stars" },
+    { at: 5, move: "hop" },
+  ],
+  // Zachlil: one eye, two feelers and lots and lots of legs; builds obstacle courses in the cracks.
+  "27": [
+    { at: 0, move: "hop" },
+    { at: 2, move: "shake" },
+    { at: 4, after: 1.5, move: "spin", fx: "dust" },
+    { at: 5, move: "hop", fx: "stars" },
+  ],
+  // Kochavi: a yellow star on the bath's edge; leaves stars on the steamy window.
+  "31": [
+    { at: 0, move: "hop" },
+    { at: 2, fx: "bubbles" },
+    { at: 3, move: "spin", fx: "stars" },
+    { at: 4, fx: "sparkles" },
+    { at: 5, move: "bow" },
+  ],
+  // Tatspitan: "Shhh...", a row of eyes, each sees something else; a whole detective story.
+  "33": [
+    { at: 1, move: "bow" },
+    { at: 3, move: "shake" },
+    { at: 4, move: "spin", fx: "sparkles" },
+    { at: 6, move: "hop" },
+  ],
+  // Piksel: here one moment, gone the next; flies apart through a purple maze and back together.
+  "38": [
+    { at: 0, move: "hop", fx: "sparkles" },
+    { at: 3, move: "breakup" },
+    { at: 5, after: 1.5, move: "breakup", fx: "cubes" },
+    { at: 6, move: "spin" },
+  ],
+  // Shluk: "Shluk, shluk!", leaves blue tracks everywhere and paints waves and whirls.
+  "40": [
+    { at: 0, move: "hop", fx: "bubbles" },
+    { at: 3, move: "shake" },
+    { at: 4, after: 2, move: "spin", fx: "bubbles" },
+    { at: 6, move: "hop" },
+    { at: 7, move: "bow" },
+  ],
+  // Karchon: "Brrr...", calm and cool, sculpts ice crystals in the freezer; bring a sweater!
+  "41": [
+    { at: 0, move: "shake" },
+    { at: 2, move: "bow" },
+    { at: 5, after: 2, fx: "sparkles" },
+    { at: 6, move: "spin", fx: "stars" },
+    { at: 7, move: "shake" },
+  ],
+  // Ptilon: stands at the fan when nobody looks, and all its strings draw shapes in the air.
+  "42": [
+    { at: 0, move: "bow" },
+    { at: 2, move: "shake" },
+    { at: 4, after: 2, move: "spin", fx: "sparkles" },
+    { at: 6, move: "hop" },
+  ],
+  // Migdaloni: knits itself new stripes, very tall so careful not to fall; don't forget to brush!
+  "44": [
+    { at: 0, move: "hop" },
+    { at: 3, move: "spin", fx: "sparkles" },
+    { at: 3, after: 2.5, move: "shake" },
+    { at: 4, move: "bow", fx: "bubbles" },
+  ],
 };

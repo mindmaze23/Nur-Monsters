@@ -3,6 +3,7 @@
 Run from the repository root:
   python tools/ar/sheets.py ../ar-stickers.pdf        the full cards (picture, name, QR), 6 cm wide, in colour
   python tools/ar/sheets.py --qr ../ar-qr.pdf         only the QR codes, 4.5 cm, black and white
+  python tools/ar/sheets.py --qr ../ar-qr-new.pdf 01 03   only these monsters
 Reads the monsters listed in media/ar/monsters.js. Every sticker has a dashed cut line, and under it the
 monster's name and where it goes. Print at actual size (100%), not "fit to page".
 A QR-only sticker opens the monster and its "on the floor" mode; "on the sticker" tracks the full card
@@ -25,7 +26,8 @@ PAGE = (round(210 * MM), round(297 * MM))
 FONT, FONT_BOLD = "C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"
 
 QR_ONLY = "--qr" in sys.argv
-OUT = [a for a in sys.argv[1:] if a != "--qr"][0]
+OUT = [a for a in sys.argv[1:] if a != "--qr" and not re.fullmatch(r"\d{2}", a)][0]
+ONLY = [a for a in sys.argv[1:] if re.fullmatch(r"\d{2}", a)]   # optional: just these monsters, e.g. a new batch
 if QR_ONLY:
     # All of them on one page: 34 mm codes, five by five.
     TILE_W = TILE_H = round(34 * MM)
@@ -73,6 +75,8 @@ def tile(mid):
 source = open("kids/data.js", encoding="utf-8").read()
 monsters = {m["id"]: m for m in json.loads(re.search(r"const MONSTERS = (\[.*?\]);", source, re.S).group(1))}
 ids = sorted(re.findall(r'^\s*"(\d{2})": \{', open("media/ar/monsters.js", encoding="utf-8").read(), re.M))
+if ONLY:
+    ids = [i for i in ids if i in ONLY]
 
 per_page = COLS * ROWS
 grid_w = COLS * TILE_W + (COLS - 1) * GAP_X
