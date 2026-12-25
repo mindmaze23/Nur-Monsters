@@ -318,24 +318,19 @@ const draco = new DRACOLoader();
 draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
 gltf.setDRACOLoader(draco);
 const ringGeo = new THREE.RingGeometry(.7, .9, 40);
-const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
-  const id = +key, nn = pad2(id);
-  const home = new THREE.Vector3(p[0] * GIANT, Math.max(0, (p[1] - .1) * GIANT), p[2] * GIANT);
-  const floor = new THREE.Vector3(home.x, 0, home.z);
-  // Floor circles stay on walkable ground, so a brother can always reach one.
-  const near = nearestFree(...cellOf(floor.x, floor.z));
-  if (near && !reachable(floor.x, floor.z)) floor.set((near[0] + .5) * CELL, 0, (near[1] + .5) * CELL);
-  // A home pressed against something tall (the fridge door, a wardrobe) would cut the monster through it: it is
-  // moved out, the shortest way, until it stands clear in front of it.
-  for (const s of solid) {
-    if (s.max.y - s.min.y < 3 || home.y + MONSTER_H < s.min.y || home.y + .15 > s.max.y) continue;
-    const R = .45, push = [[s.min.x - R - home.x, "x"], [s.max.x + R - home.x, "x"], [s.min.z - R - home.z, "z"], [s.max.z + R - home.z, "z"]];
-    if (!(home.x + R > s.min.x && home.x - R < s.max.x && home.z + R > s.min.z && home.z - R < s.max.z)) continue;
-    const [d, k] = push.reduce((a, b) => (Math.abs(b[0]) < Math.abs(a[0]) ? b : a));
-    if (Math.abs(d) < .7) home[k] += d;
-  }
+// Up to AT_ONCE monsters are out in the house at a time, each on a random free spot of floor. A monster found goes
+// into the album and never comes back; another one, picked at random from those still to find, comes in somewhere
+// else. Only "new game" empties the album. Monsters added to kids/data.js later join the draw by themselves.
+const AT_ONCE = 20;
+const ALL_IDS = MONSTERS.map(m => m.id);
+const monsters = [];     // the monsters in the house right now
+const byId = new Map();
+function makeMonster(id, x, z) {
+  const nn = pad2(id);
+  const home = new THREE.Vector3(x, 0, z), floor = home.clone();
   const root = new THREE.Group();
   root.position.copy(home);
+  root.scale.setScalar(.001);   // it grows in (see grow in tick)
   scene.add(root);
   // Until (or unless) a 3D model arrives, the monster is its drawn sticker.
   const mat = new THREE.SpriteMaterial({ transparent: true, alphaTest: .05 });
@@ -355,7 +350,7 @@ const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
   // A monologue that calls Nur by name has a second recording to Emil, played when he is the one visiting.
   const toEmil = ar && AR_MONSTERS[nn].emil ? new Audio(`media/ar/emil/${nn}.mp3`) : null;
   if (toEmil) toEmil.preload = "none";
-  const m = { id, nn, room, home, floor, root, sticker, ring, ar, voice, voices: { nur: voice, emil: toEmil || voice }, high: home.y > HIGH || hidden(home), model: null, actor: null, loading: false, cool: false, phase: Math.random() * 6 };
+  const m = { id, nn, room: roomAt(x, z), home, floor, root, sticker, ring, ar, voice, voices: { nur: voice, emil: toEmil || voice }, high: false, model: null, actor: null, loading: false, cool: false, grow: 0, phase: Math.random() * 6 };
   // The sticker's actor starts once the picture has its real shape (the actor keeps the size it starts with).
   mat.map = texLoader.load(`kids/assets/m/${nn}/sticker.webp${ASSET_V}`, t => {
     sticker.scale.set(MONSTER_H * t.image.width / t.image.height, MONSTER_H, 1);
@@ -363,8 +358,49 @@ const monsters = Object.entries(MONSTER_HOMES).map(([key, [room, p]]) => {
   });
   mat.map.colorSpace = THREE.SRGBColorSpace;
   return m;
-});
-const byId = new Map(monsters.map(m => [m.id, m]));
+}
+// A random spot a monster can stand on: floor a brother can reach all round its circle, nothing low overhead or
+// around it (it stands clear, under a table at most), and not right by a brother or another monster.
+const CLEAR = /Window|glass|rug|carpet/i;
+function freeSpot() {
+  for (let tries = 0; tries < 600; tries++) {
+    const x = Math.random() * NX * CELL, z = Math.random() * NZ * CELL;
+    if (![[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(([a, b]) => reachable(x + a, z + b))) continue;
+    if (Object.values(kids).some(k => Math.hypot(k.pos.x - x, k.pos.z - z) < 6)) continue;
+    if (monsters.some(m => Math.hypot(m.floor.x - x, m.floor.z - z) < 5)) continue;
+    if (solid.some(s => s.min.y < MONSTER_H && s.max.y > .1 && !CLEAR.test(s.n) && x > s.min.x - .45 && x < s.max.x + .45 && z > s.min.z - .45 && z < s.max.z + .45)) continue;
+    if (hidden(new THREE.Vector3(x, 0, z))) continue;
+    return [x, z];
+  }
+  return null;
+}
+function spawn(id, at) {
+  const spot = at || freeSpot();
+  if (!spot) return null;
+  const m = makeMonster(id, spot[0], spot[1]);
+  monsters.push(m); byId.set(id, m);
+  return m;
+}
+function savePresent() {
+  S.present = monsters.map(m => ({ id: m.id, x: +m.floor.x.toFixed(2), z: +m.floor.z.toFixed(2) }));
+  save();
+}
+// Brings the house back up to AT_ONCE monsters, drawn at random from those not found yet and not already out.
+function fill() {
+  const out = new Set(monsters.map(m => m.id));
+  const left = ALL_IDS.filter(id => !S.visited.includes(id) && !out.has(id));
+  while (monsters.length < AT_ONCE && left.length) {
+    const id = left.splice(Math.floor(Math.random() * left.length), 1)[0];
+    if (!spawn(id)) break;
+  }
+  savePresent();
+}
+function removeMonster(m) {
+  m.voice.onended = null;
+  for (const v of new Set(Object.values(m.voices))) v.pause();
+  scene.remove(m.root); scene.remove(m.ring);
+  monsters.splice(monsters.indexOf(m), 1); byId.delete(m.id);
+}
 
 // How much of a monster standing at p is inside furniture (a pot's leaves, the bunk bed, the cubbies), from 0 to 1.
 // One more than a quarter in is hidden at home: like a monster up high, it jumps out to meet its visitor.
@@ -397,6 +433,12 @@ function loadModel(m) {
     });
   }, undefined, () => { m.loading = false; });
 }
+
+// The monsters that were out when the page was left come back to the same spots; the rest are drawn afresh.
+for (const p of S.present || []) {
+  if (ALL_IDS.includes(p.id) && !S.visited.includes(p.id) && !byId.has(p.id) && reachable(p.x, p.z)) spawn(p.id, [p.x, p.z]);
+}
+fill();
 
 /* ---------------- visits: walk into the circle, the monster comes and introduces itself ---------------- */
 let show = null;   // { m, kid, step, t }
@@ -444,7 +486,8 @@ function endTalk() {
     sfx("sparkle");
   }
   m.cool = true;
-  show.step = m.high ? "up" : "done";
+  // Found: it waves goodbye (a little hop as it shrinks away) and another monster comes in somewhere else.
+  show.step = S.visited.includes(m.id) ? "leave" : (m.high ? "up" : "done");
   show.t = 0;
 }
 function runVisit(dt) {
@@ -460,7 +503,24 @@ function runVisit(dt) {
     const p = Math.min(1, show.t / .9);
     m.root.position.copy(arc(m.land, m.home, p));
     if (p >= 1) show = null;
+  } else if (show.step === "leave") {
+    const p = Math.min(1, show.t / .7);
+    m.root.scale.setScalar(Math.max(.001, 1 - p * p));
+    m.root.position.y = Math.sin(p * Math.PI) * .8;
+    m.ring.visible = false;
+    if (p >= 1) {
+      show = null;
+      removeMonster(m);
+      fill();
+      if (!monsters.length) allFound();
+    }
   } else if (show.step === "done") show = null;
+}
+function allFound() {
+  $("#toast").textContent = "מצאתם את כל המפלצות!";
+  $("#toast").hidden = false;
+  setTimeout(() => { $("#toast").hidden = true; $("#toast").textContent = "נוספה מדבקה לספר!"; }, 4000);
+  sfx("fanfare");
 }
 // Tapping a monster already met: it waves (a hop) and shows its name, without talking.
 function greet(m) {
@@ -468,14 +528,15 @@ function greet(m) {
   m.nextMove = clock.elapsedTime + simTime + 4;
   sfx("pop");
 }
-// Starting the search again: every monster hides its sticker and introduces itself once more.
+// A new game: the album is emptied and a fresh draw of monsters hides around the house.
 $("#restartBtn").addEventListener("click", () => {
-  if (show || !S.visited.length || !confirm("להתחיל את החיפוש מחדש? כל המפלצות יציגו את עצמן שוב.")) return;
-  S.visited = []; save(); updateCount();
-  for (const m of monsters) m.cool = false;
+  if (show || !confirm("להתחיל משחק חדש? האוסף יתאפס, והמפלצות יתחבאו מחדש בבית.")) return;
+  S.visited = [];
+  for (const m of [...monsters]) removeMonster(m);
+  fill(); updateCount();
   sfx("sparkle");
 });
-function updateCount() { $("#count").textContent = `${S.visited.length} / ${monsters.length}`; }
+function updateCount() { $("#count").textContent = `${S.visited.length} / ${ALL_IDS.length}`; }
 
 /* ---------------- camera ---------------- */
 // Walking: low behind the brother (under the giant tables), looking far ahead into the house.
@@ -658,8 +719,14 @@ function tick(dt, now) {
 
   // Monsters breathe and act; the one on show turns to its visitor, the others look towards a brother nearby.
   for (const m of monsters) {
+    // A monster that has just come in grows into place with a little bounce.
+    if (m.grow < 1) {
+      m.grow = Math.min(1, m.grow + dt * 2.2);
+      const g = m.grow, c = 1.7;
+      m.root.scale.setScalar(Math.max(.001, 1 + (c + 1) * (g - 1) ** 3 + c * (g - 1) ** 2));
+    }
     const seen = S.visited.includes(m.id);
-    m.ring.visible = !seen || show?.m === m;
+    m.ring.visible = !seen;
     if (m.ring.visible) m.ring.material.opacity = .45 + Math.sin(now * 3 + m.phase) * .35;
     const near = players.length && players.some(k => Math.hypot(k.pos.x - m.root.position.x, k.pos.z - m.root.position.z) < 28);
     if (!near && show?.m !== m) continue;
