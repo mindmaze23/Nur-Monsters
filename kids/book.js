@@ -263,20 +263,22 @@ book.addEventListener("click", e => {
   else if (d.video) openViewer(null, `media/video/${d.video}.mp4`);
 });
 // Printing a coloring page: first the page is shown and the question asked, on screen and aloud; then it is printed
-// alone on an A4 sheet.
+// alone on an A4 sheet, with the monster's QR code at the foot (scanning it brings the monster up in AR).
 function printColoring(id) {
   const src = asset(id, "coloring.webp");
   $("#askImg").src = src;
   $("#printImg").src = src;
+  $("#printQr").src = `media/ar/qr-${pad2(id)}.png`;
   $("#printAsk").hidden = false;
   play("kids/assets/voice/print_ask.mp3?v=2", null);
 }
 $("#askYes").addEventListener("click", () => {
   stopVoice();
   $("#printAsk").hidden = true;
-  const img = $("#printImg");
-  if (img.complete && img.naturalWidth) window.print();
-  else img.onload = () => { img.onload = null; window.print(); };
+  // Print once both pictures are in.
+  const imgs = [$("#printImg"), $("#printQr")];
+  Promise.all(imgs.map(i => i.complete && i.naturalWidth ? null : new Promise(r => { i.onload = i.onerror = () => { i.onload = i.onerror = null; r(); }; })))
+    .then(() => window.print());
 });
 $("#askNo").addEventListener("click", () => { stopVoice(); $("#printAsk").hidden = true; });
 function openViewer(img, video) {

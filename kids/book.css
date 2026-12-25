@@ -269,8 +269,9 @@ button { cursor: pointer; }
   @page { size: A4 portrait; margin: 10mm; }
   body { background: #fff !important; }
   body > *:not(.print-sheet) { display: none !important; }
-  .print-sheet { display: flex !important; align-items: center; justify-content: center; height: 275mm; }
-  .print-sheet img { width: 100%; height: 100%; object-fit: contain; }
+  .print-sheet { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4mm; height: 275mm; }
+  .print-sheet img { width: 100%; flex: 1; min-height: 0; object-fit: contain; }
+  .print-sheet .print-qr { flex: none; width: 28mm; height: 28mm; image-rendering: pixelated; }
 }
 
 /* The book's lettering: the site's own round, childish Fredoka, titles in its boldest weight. */
