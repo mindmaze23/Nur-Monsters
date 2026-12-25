@@ -8,7 +8,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body {
   background: radial-gradient(120% 90% at 50% 30%, #4a3020 0%, #24160c 70%, #160d07 100%);
-  color: var(--ink); font-family: "Frank Ruhl Libre", "David", serif;
+  color: var(--ink); font-family: "Fredoka", "Varela Round", system-ui, sans-serif;
 }
 button, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
@@ -110,7 +110,7 @@ button { cursor: pointer; }
   display: flex; flex-direction: column; align-items: center; justify-content: space-around; padding: 6% 4%;
 }
 .cover-title {
-  font-family: "Suez One", "Frank Ruhl Libre", serif; font-size: calc(var(--cw) * .135); line-height: 1.05; text-align: center;
+  font-family: "Fredoka", "Varela Round", sans-serif; font-size: calc(var(--cw) * .135); line-height: 1.05; text-align: center;
   background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, #8a5a1c); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 2px 0 #2a1608) drop-shadow(0 0 1px #000);
 }
@@ -122,8 +122,8 @@ button { cursor: pointer; }
 .pnum { position: absolute; bottom: 16px; left: 0; right: 0; font-size: 20px; color: var(--ink-soft); }
 .orn { width: 70%; height: 22px; margin: 0 auto 6px; color: var(--ink-soft); }
 .orn svg { width: 100%; height: 100%; }
-.mname { font-family: "Suez One", serif; font-size: 66px; line-height: 1; margin: 4px 0 6px; color: var(--ink); text-shadow: 0 2px 0 #fff8; }
-.where { margin: 0 0 14px; font-size: 24px; font-style: italic; color: var(--ink-soft); line-height: 1.25; }
+.mname { font-weight: 700; font-family: "Fredoka", "Varela Round", sans-serif; font-size: 66px; line-height: 1; margin: 4px 0 6px; color: var(--ink); text-shadow: 0 2px 0 #fff8; }
+.where { margin: 0 0 14px; font-size: 24px; color: var(--ink-soft); line-height: 1.25; }
 .frame {
   margin: 0; padding: 12px; background: #fffaf0; border: 2px solid #c9a56a; box-shadow: 0 0 0 6px #fff7e6, 0 0 0 8px #b8935a, 0 10px 18px #5a3a1a44;
   position: relative;
@@ -154,11 +154,11 @@ button { cursor: pointer; }
 .who button { width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 3px solid #b8935a; background: #fff8; overflow: hidden; }
 .who button[aria-pressed="true"] { border-color: #8a5a2a; background: var(--lamp); }
 .who img { height: 54px; margin-top: 4px; }
-.stitle { font-family: "Suez One", serif; font-size: 40px; margin: 0 0 16px; line-height: 1.1; }
+.stitle { font-family: "Fredoka", "Varela Round", sans-serif; font-size: 40px; margin: 0 0 16px; line-height: 1.1; }
 .ill-frame { width: 480px; height: 300px; }
 .ill-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.stext { font-size: 24px; line-height: 1.45; margin: 22px 4px 10px; text-align: justify; }
-.stext::first-letter { font-family: "Suez One", serif; font-size: 62px; float: right; line-height: .9; margin: 6px 0 0 8px; color: #8a3a1a; }
+.stext { font-size: 23px; line-height: 1.5; margin: 22px 4px 10px; text-align: justify; }
+.stext::first-letter { font-family: "Fredoka", "Varela Round", sans-serif; font-size: 62px; float: right; line-height: .9; margin: 6px 0 0 8px; color: #8a3a1a; }
 .extras { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: auto; margin-bottom: 30px; }
 /* Videos: a small strip of numbered frames. */
 .films { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 12px; background: #3a2414; color: #f3e5c4; font-size: 18px; font-weight: 700; }
@@ -171,16 +171,16 @@ button { cursor: pointer; }
 .polaroid span { position: absolute; bottom: 2px; left: 0; right: 0; font-size: 15px; font-weight: 700; }
 
 /* The title page and the contents. */
-.title-pg h1 { font-family: "Suez One", serif; font-size: 76px; line-height: 1.02; margin: 40px 0 18px; color: #6a2a10; }
+.title-pg h1 { font-family: "Fredoka", "Varela Round", sans-serif; font-size: 76px; line-height: 1.02; margin: 40px 0 18px; color: #6a2a10; }
 .title-pg p { font-size: 26px; line-height: 1.5; margin: 0 0 20px; }
 .title-pg .frame { width: 360px; height: 360px; border-radius: 50%; overflow: hidden; padding: 0; }
 .title-pg .frame img { width: 100%; height: 100%; object-fit: cover; }
 .title-pg .frame::before, .title-pg .frame::after { display: none; }
-.family-pg h2 { font-family: "Suez One", serif; font-size: 50px; margin: 0 0 18px; color: #6a2a10; }
+.family-pg h2 { font-family: "Fredoka", "Varela Round", sans-serif; font-size: 50px; margin: 0 0 18px; color: #6a2a10; }
 .family-frame { width: 470px; height: 627px; padding: 10px; }
 .family-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.family-pg p { font-size: 24px; margin: 26px 0 0; font-style: italic; color: var(--ink-soft); }
-.toc h2 { font-family: "Suez One", serif; font-size: 44px; margin: 0 0 14px; }
+.family-pg p { font-size: 24px; margin: 26px 0 0; color: var(--ink-soft); }
+.toc h2 { font-family: "Fredoka", "Varela Round", sans-serif; font-size: 44px; margin: 0 0 14px; }
 .toc-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 8px; width: 100%; }
 .toc-grid button { border: 0; background: none; padding: 2px; display: grid; justify-items: center; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.05; }
 .toc-grid img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 2px 2px #0003); }
@@ -234,7 +234,7 @@ button { cursor: pointer; }
   position: absolute; top: 16px; left: 18px; width: clamp(90px, 18vmin, 150px); max-height: 46%; object-fit: contain; transform: rotate(-6deg);
   filter: drop-shadow(0 4px 6px #0005); background: #fff; padding: 6px; border-radius: 8px;
 }
-.nb-title { margin: 0; padding: 18px 84px 0 170px; font-family: "Suez One", serif; font-size: clamp(22px, 4vmin, 34px); color: #2c3e66; text-align: right; }
+.nb-title { margin: 0; padding: 18px 84px 0 170px; font-family: "Fredoka", "Varela Round", sans-serif; font-size: clamp(22px, 4vmin, 34px); color: #2c3e66; text-align: right; }
 .nb-steps { position: absolute; top: 64px; right: 84px; display: flex; gap: 8px; }
 .nb-steps i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #2c3e66; }
 .nb-steps i.on { background: #f4a93a; border-color: #b8721a; }
@@ -259,7 +259,7 @@ button { cursor: pointer; }
   background: var(--paper); border: 4px solid #8a5a2a; border-radius: 22px; box-shadow: 0 16px 40px #000c;
 }
 .ask-card img { max-width: 100%; max-height: 58vh; object-fit: contain; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px #0003; }
-.ask-card p { margin: 0; font-family: "Suez One", serif; font-size: clamp(22px, 4vmin, 32px); text-align: center; }
+.ask-card p { margin: 0; font-family: "Fredoka", "Varela Round", sans-serif; font-size: clamp(22px, 4vmin, 32px); text-align: center; }
 .ask-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 #askYes { background: radial-gradient(circle at 35% 25%, #e6ffd6, #9be27c); }
 .print-sheet { display: none; }
@@ -270,3 +270,7 @@ button { cursor: pointer; }
   .print-sheet { display: flex !important; align-items: center; justify-content: center; height: 275mm; }
   .print-sheet img { width: 100%; height: 100%; object-fit: contain; }
 }
+
+/* The book's lettering: the site's own round, childish Fredoka, titles in its boldest weight. */
+.cover-title, .mname, .stitle, .stext::first-letter, .title-pg h1, .family-pg h2, .toc h2, .nb-title, .ask-card p { font-weight: 700; }
+.pg { font-weight: 500; }
