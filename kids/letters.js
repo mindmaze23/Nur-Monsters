@@ -1,0 +1,44 @@
+"use strict";
+
+// Hebrew print letters as pencil strokes, for the writing notebook (kids/notebook.js).
+// Each letter sits in a box w wide: y 0 is the top line, 100 the baseline, lamed reaches up to -35 and the final
+// letters (and kuf) down to 160. Strokes are listed in the order a child draws them, each one in the direction the
+// pencil moves. Letters are laid out right to left; the coordinates inside a letter are ordinary (x grows rightward).
+const LETTER_STROKES = {
+  "א": { w: 80, d: ["M10 6 L70 96", "M68 6 Q70 30 52 44", "M30 56 Q14 70 14 96"] },
+  "ב": { w: 80, d: ["M10 6 H60 Q70 6 70 16 V94", "M82 96 H8"] },
+  "ג": { w: 55, d: ["M12 6 H30 Q40 6 40 16 V96", "M40 62 L16 96"] },
+  "ד": { w: 80, d: ["M6 6 H76", "M62 6 V96"] },
+  "ה": { w: 80, d: ["M8 6 H62 Q72 6 72 16 V96", "M18 42 V96"] },
+  "ו": { w: 26, d: ["M6 6 H14 Q19 6 19 16 V96"] },
+  "ז": { w: 46, d: ["M6 6 H40", "M23 6 V96"] },
+  "ח": { w: 80, d: ["M10 96 V16 Q10 6 20 6 H62 Q72 6 72 16 V96"] },
+  "ט": { w: 80, d: ["M12 10 V78 Q12 96 30 96 H56 Q72 96 72 78 V22 Q72 6 56 12 Q44 18 44 34"] },
+  "י": { w: 26, d: ["M6 6 H14 Q19 6 19 16 V42"] },
+  "כ": { w: 76, d: ["M8 6 H50 Q68 6 68 26 V76 Q68 96 50 96 H8"] },
+  "ך": { w: 70, d: ["M8 6 H50 Q62 6 62 18 V160"] },
+  "ל": { w: 72, d: ["M12 -35 V30 H60 Q68 30 66 40 L56 96"] },
+  "מ": { w: 82, d: ["M4 6 Q12 6 12 16 V96", "M12 12 Q20 6 30 6 H62 Q74 6 74 18 V96 H38"] },
+  "ם": { w: 76, d: ["M8 6 H62 Q70 6 70 14 V96 H8 V6"] },
+  "נ": { w: 50, d: ["M8 6 H30 Q40 6 40 16 V96 H6"] },
+  "ן": { w: 26, d: ["M6 6 H14 Q19 6 19 16 V160"] },
+  "ס": { w: 76, d: ["M8 6 H62 Q70 6 70 14 V60 Q70 96 38 96 Q8 96 8 60 V6"] },
+  "ע": { w: 76, d: ["M10 6 L44 86", "M68 6 L44 86 Q30 98 6 96"] },
+  "פ": { w: 76, d: ["M8 6 H50 Q68 6 68 26 V76 Q68 96 50 96 H8", "M10 10 V38 H30 V28"] },
+  "ף": { w: 70, d: ["M8 6 H50 Q62 6 62 18 V160", "M10 10 V38 H28 V28"] },
+  "צ": { w: 76, d: ["M8 6 Q8 42 44 96 H6", "M66 6 Q68 40 46 54"] },
+  "ץ": { w: 70, d: ["M10 6 Q30 26 38 46 V160", "M62 6 Q62 40 38 46"] },
+  "ק": { w: 76, d: ["M8 6 H58 Q68 6 68 16 V64", "M16 36 V160"] },
+  "ר": { w: 76, d: ["M8 6 H52 Q68 6 68 22 V96"] },
+  "ש": { w: 86, d: ["M78 6 V70 Q78 96 54 96 H32 Q8 96 8 70 V6", "M43 6 V56"] },
+  "ת": { w: 86, d: ["M10 96 V16 Q10 6 20 6 H66 Q76 6 76 16 V96", "M10 96 H0"] },
+  "-": { w: 30, d: ["M24 52 H6"], quiet: true },
+  "־": { w: 30, d: ["M24 52 H6"], quiet: true },
+};
+// What each letter is called, shown under it as it is written.
+const LETTER_NAMES = {
+  "א": "אלף", "ב": "בית", "ג": "גימל", "ד": "דלת", "ה": "הא", "ו": "וו", "ז": "זין", "ח": "חית", "ט": "טית",
+  "י": "יוד", "כ": "כף", "ך": "כף סופית", "ל": "למד", "מ": "מם", "ם": "מם סופית", "נ": "נון", "ן": "נון סופית",
+  "ס": "סמך", "ע": "עין", "פ": "פא", "ף": "פא סופית", "צ": "צדי", "ץ": "צדי סופית", "ק": "קוף", "ר": "ריש",
+  "ש": "שין", "ת": "תו",
+};

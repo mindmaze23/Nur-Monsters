@@ -65,6 +65,8 @@ const ICON = {
   play: `<svg viewBox="0 0 48 48"><path d="M16 10v28l23-14Z" fill="currentColor"/></svg>`,
   film: `<svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="4"/><path d="M6 17h36M6 31h36M14 10v7M24 10v7M34 10v7M14 31v7M24 31v7M34 31v7" stroke="currentColor" stroke-width="3"/></svg>`,
   brush: `<svg viewBox="0 0 48 48"><path d="M40 7 22 27l-3-3L37 6c1-1 3 0 3 1Z" fill="currentColor"/><path d="M18 26c-6 0-9 4-9 8 0 3-2 5-4 6 7 1 17 0 17-9Z" fill="currentColor"/></svg>`,
+  pencil: `<svg viewBox="0 0 48 48"><path d="M10 38l2-9L32 9l7 7-20 20Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="m27 14 7 7" stroke="currentColor" stroke-width="4"/></svg>`,
+  print: `<svg viewBox="0 0 48 48"><path d="M14 18V6h20v12M14 34H8V18h32v16h-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M14 28h20v14H14z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>`,
   floor: `<svg viewBox="0 0 48 48"><path d="M6 38 24 30l18 8-18 6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="16" r="8" fill="currentColor"/></svg>`,
   search: `<svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="5"/><path d="m29 29 11 11" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>`,
   house: `<svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15M12 20v19h24V20" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>`,
@@ -94,6 +96,7 @@ function monsterFront(m, n) {
     <div class="stamps">${stamp(met.found.includes(m.id), "search", "נמצא<br>בחיפוש")}${stamp(met.game.includes(m.id), "house", "נפגש<br>במשחק")}${stamp(met.sticker.includes(m.id), "qr", "יצא<br>מהמדבקה")}</div>
     <div class="acts">
       <button class="btn" data-story="${m.id}">${ICON.sound}הסיפור</button>
+      <button class="btn" data-write="${m.id}">${ICON.pencil}איך כותבים את השם שלי</button>
       ${ar ? `<button class="btn" data-talk="${m.id}">${ICON.talk}המפלצת מדברת</button>${whoChips}` : ""}
     </div>
     <div class="pnum">${n}</div></div>`;
@@ -109,6 +112,7 @@ function monsterBack(m, n) {
     <p class="stext">${esc(story.text || "")}</p>
     <div class="extras">${drawings}${clips}
       <a class="btn" href="index.html#/color/${m.id}">${ICON.brush}לצבוע</a>
+      <button class="btn" data-print="${m.id}">${ICON.print}להדפסה</button>
       ${ar ? `<a class="btn" href="ar.html?m=${pad2(m.id)}&floor=1">${ICON.floor}על הרצפה</a>` : ""}
     </div>
     <div class="pnum">${n}</div></div>`;
@@ -132,11 +136,14 @@ const pageOf = id => 2 + MONSTERS.findIndex(m => m.id === id) * 2;
 /* ---------------- layout ---------------- */
 const book = $("#book"), R = $("#pageR"), L = $("#pageL");
 let spread = true, k = 1, at = 0, busy = false;
+const RAIL = 104;   // the width of the monsters' rail beside the book
 function layout() {
   const w = innerWidth, h = innerHeight;
   spread = w > h * 1.05 && w >= 640;
   book.classList.toggle("single", !spread);
-  const room = { w: w - (spread ? 170 : 24), h: h - (spread ? 110 : 190) };
+  const room = { w: w - (spread ? 170 + RAIL : 24), h: h - (spread ? 110 : 190) };
+  book.style.marginRight = spread ? `${RAIL}px` : "";
+  rail.classList.toggle("drawer", !spread);
   const pageW = Math.min(spread ? room.w / 2 : room.w, room.h * 600 / 840);
   k = pageW / 600;
   document.documentElement.style.setProperty("--bw", `${pageW * (spread ? 2 : 1)}px`);
@@ -153,7 +160,29 @@ function show() {
   if (spread) fill(L, at + 1);
   $("#prev").disabled = at <= 0;
   $("#next").disabled = at + (spread ? 2 : 1) >= pages.length;
+  markRail();
 }
+
+/* ---------------- the monsters' rail ---------------- */
+const rail = $("#rail");
+rail.innerHTML = MONSTERS.map(m => `<button data-goto="${m.id}"><img src="${asset(m.id, "sticker.webp")}" alt="">${esc(m.name)}</button>`).join("");
+// The monster (or monsters) on the open pages lights up, and the rail scrolls to keep it in sight.
+function markRail() {
+  const shown = new Set([at, at + (spread ? 1 : 0)].map(i => MONSTERS[Math.floor((i - 2) / 2)]?.id).filter(id => id && at >= 2));
+  let first = null;
+  for (const b of rail.children) {
+    const on = shown.has(+b.dataset.goto);
+    b.classList.toggle("here", on);
+    if (on && !first) first = b;
+  }
+  if (first && !rail.hidden) rail.scrollTo({ top: first.offsetTop - rail.clientHeight / 2 + first.offsetHeight / 2, behavior: "smooth" });
+}
+rail.addEventListener("click", e => {
+  const b = e.target.closest("[data-goto]");
+  if (!b) return;
+  rustle(); openBook(); goTo(pageOf(+b.dataset.goto));
+  rail.classList.remove("out");
+});
 
 /* ---------------- turning pages ---------------- */
 function turn(dir) {
@@ -189,7 +218,11 @@ function goTo(i) {
 }
 $("#next").addEventListener("click", () => turn(1));
 $("#prev").addEventListener("click", () => turn(-1));
-$("#contents").addEventListener("click", () => { openBook(); goTo(1); });
+// The contents knob: on an upright phone it slides the monsters' rail out; otherwise it opens the first pages.
+$("#contents").addEventListener("click", () => {
+  if (!spread) { rail.classList.toggle("out"); return; }
+  openBook(); goTo(1);
+});
 addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") turn(1);
   if (e.key === "ArrowRight") turn(-1);
@@ -221,9 +254,19 @@ book.addEventListener("click", e => {
     try { localStorage.setItem("nur-kids.ar-who", who); } catch { /* private mode */ }
     for (const c of book.querySelectorAll("[data-who]")) c.setAttribute("aria-pressed", String(c.dataset.who === who));
   }
+  else if (d.write) { stopVoice(); Notebook.open(MONSTERS.find(m => m.id === +d.write), asset(+d.write, "sticker.webp"), muted); }
+  else if (d.print) printColoring(+d.print);
   else if (d.img) openViewer(d.img);
   else if (d.video) openViewer(null, `media/video/${d.video}.mp4`);
 });
+// The coloring page alone on an A4 sheet, the monster's name in hollow letters to color in too.
+function printColoring(id) {
+  const m = MONSTERS.find(x => x.id === id), img = $("#printImg");
+  $("#printName").textContent = m.name;
+  img.onload = () => { img.onload = null; window.print(); };
+  img.src = asset(id, "coloring.webp");
+  if (img.complete && img.naturalWidth) { img.onload = null; window.print(); }
+}
 function openViewer(img, video) {
   stopVoice();
   $("#viewerImg").hidden = !img; $("#viewerVideo").hidden = !video;
@@ -239,7 +282,8 @@ function openBook() {
   const cover = $("#cover");
   if (cover.classList.contains("open")) return;
   cover.classList.add("open");
-  book.hidden = false; $("#next").hidden = false; $("#prev").hidden = false;
+  book.hidden = false; rail.hidden = false; $("#next").hidden = false; $("#prev").hidden = false;
+  requestAnimationFrame(markRail);
   setTimeout(() => { cover.hidden = true; }, 1000);
 }
 $("#cover").addEventListener("click", () => { rustle(); openBook(); });

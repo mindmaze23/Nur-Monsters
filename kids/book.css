@@ -133,16 +133,16 @@ button { cursor: pointer; }
 .frame::after { bottom: -22px; left: -20px; transform: rotate(180deg); }
 .sticker-frame { width: 330px; height: 330px; display: block; }
 .sticker-frame img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px #0004); }
-.traits { list-style: none; padding: 0; margin: 26px 0 10px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.traits { list-style: none; padding: 0; margin: 18px 0 6px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .traits li { font-size: 22px; font-weight: 700; padding: 3px 14px; border: 2px solid var(--ink-soft); border-radius: 999px; color: var(--ink-soft); background: #fff4; }
 .stamps { display: flex; gap: 16px; justify-content: center; margin: 6px 0 14px; }
 .stamp {
-  width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; text-align: center; font-size: 17px; font-weight: 900; line-height: 1.1;
+  width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; text-align: center; font-size: 17px; font-weight: 900; line-height: 1.1;
   border: 4px double #a8322a; color: #a8322a; transform: rotate(-12deg); opacity: .85; padding: 8px;
 }
 .stamp svg { width: 30px; height: 30px; display: block; margin: 0 auto 2px; }
 .stamp.no { border-color: #b9a27c; color: #b9a27c; opacity: .45; border-style: dashed; }
-.acts { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: auto; margin-bottom: 30px; }
+.acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: auto; margin-bottom: 26px; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 58px; padding: 0 20px; border-radius: 30px; text-decoration: none;
   font-size: 23px; font-weight: 700; color: var(--ink); background: radial-gradient(circle at 35% 25%, #fff3cc, #f0cf86); border: 3px solid #8a5a2a; box-shadow: 0 4px 0 #6a4220;
@@ -192,4 +192,69 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   .leaf, .cover { transition-duration: .01ms !important; }
+}
+
+/* ---------- the monsters' rail, along the right edge ---------- */
+.rail {
+  position: fixed; z-index: 25; top: calc(78px + var(--safe-t)); bottom: 14px; right: 10px; width: 92px;
+  overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 4px; padding: 8px 4px;
+  background: linear-gradient(90deg, #2a180aee, #3a2414ee); border: 2px solid #8a5a2a; border-radius: 16px;
+  box-shadow: 0 10px 24px #0008;
+}
+.rail button {
+  flex: none; display: grid; justify-items: center; gap: 1px; padding: 4px 2px; border: 0; border-radius: 10px; background: none;
+  color: var(--gold-hi); font-size: 13px; font-weight: 700; line-height: 1.05;
+}
+.rail img { width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 2px 3px #0008); transition: transform .2s; }
+.rail button:hover img { transform: scale(1.12) rotate(-4deg); }
+.rail button.here { background: #ffe7a333; outline: 2px solid var(--gold); }
+.rail button.here img { transform: scale(1.15); }
+/* With the rail at the right, the "back" arrow moves to its left. */
+.turn.prev { right: 114px; }
+/* An upright phone: the rail is a drawer that slides out from the contents knob. */
+.rail.drawer { transform: translateX(120%); transition: transform .35s cubic-bezier(.3, .8, .3, 1); bottom: 90px; }
+.rail.drawer.out { transform: none; }
+@media (orientation: portrait) { .turn.prev { right: 10px; } }
+
+/* ---------- the writing notebook ---------- */
+.notebook { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 70px 14px 16px; background: #1a0f07ee; }
+.nb-page {
+  position: relative; width: min(860px, 100%); height: min(600px, 100%); border-radius: 10px; overflow: hidden;
+  background:
+    repeating-linear-gradient(180deg, #0000 0 39px, #dbe7f3 39px 41px) 0 70px / 100% calc(100% - 70px) no-repeat,
+    #fdfaf1;
+  box-shadow: 0 18px 40px #000b, inset 0 0 0 1px #d8cdb2;
+}
+.nb-margin { position: absolute; top: 0; bottom: 0; right: 64px; width: 2px; background: #e07a7a; }
+.nb-sticker {
+  position: absolute; top: 16px; left: 18px; width: clamp(90px, 18vmin, 150px); max-height: 46%; object-fit: contain; transform: rotate(-6deg);
+  filter: drop-shadow(0 4px 6px #0005); background: #fff; padding: 6px; border-radius: 8px;
+}
+.nb-title { margin: 0; padding: 18px 84px 0 170px; font-family: "Suez One", serif; font-size: clamp(22px, 4vmin, 34px); color: #2c3e66; text-align: right; }
+.nb-steps { position: absolute; top: 64px; right: 84px; display: flex; gap: 8px; }
+.nb-steps i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #2c3e66; }
+.nb-steps i.on { background: #f4a93a; border-color: #b8721a; }
+.nb-write { position: absolute; left: clamp(130px, 22%, 210px); top: 34%; height: 42%; width: calc(88% - clamp(130px, 22%, 210px)); overflow: visible; }
+.nb-line { stroke: #7fa6cf; stroke-width: 2.5; }
+.nb-line.top { stroke-dasharray: 8 8; }
+.nb-line.tail { stroke: #c9daea; stroke-dasharray: 4 10; }
+.nb-ink { fill: none; stroke: #23314f; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.nb-say { position: absolute; left: 0; right: 0; bottom: 84px; margin: 0; text-align: center; font-size: clamp(26px, 5vmin, 44px); font-weight: 900; color: #b3402a; min-height: 1.2em; }
+.nb-bar { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; }
+.nb-go { font-size: 24px; animation: nb-nudge 1.4s ease-in-out infinite; }
+@keyframes nb-nudge { 50% { transform: scale(1.06); } }
+.nb-close { position: fixed; top: calc(12px + var(--safe-t)); left: 12px; }
+.nb-stars { position: absolute; inset: 0; pointer-events: none; }
+.nb-stars i { position: absolute; font-style: normal; animation: nb-star 1.8s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes nb-star { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+
+/* ---------- printing a coloring page: only the page itself ---------- */
+.print-sheet { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body { background: #fff !important; }
+  body > *:not(.print-sheet) { display: none !important; }
+  .print-sheet { display: flex !important; flex-direction: column; align-items: center; justify-content: space-between; height: 275mm; }
+  .print-sheet img { width: 100%; height: 235mm; object-fit: contain; }
+  .print-name { font-family: "Suez One", serif; font-size: 64pt; color: #fff; -webkit-text-stroke: 2.5pt #000; line-height: 1; }
 }
