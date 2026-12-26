@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { createActor } from "./act.js";
-import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound } from "./park.js";
+import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound, onPlatform } from "./park.js";
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
@@ -194,11 +194,13 @@ function nearestFree(ix, iz) {
 const levels = new Map();
 for (const p of PLATFORMS) {
   const nx = Math.ceil((p.x1 - p.x0) / CELL), nz = Math.ceil((p.z1 - p.z0) / CELL), g = new Uint8Array(nx * nz);
-  const stuff = solid.filter(s => s.min.y < p.y + 1.6 && s.max.y > p.y + .35 && s.max.x > p.x0 && s.min.x < p.x1 && s.max.z > p.z0 && s.min.z < p.z1);
+  const stuff = solid.filter(s => s.min.y < p.y + 1.6 && s.max.y > p.y + .35 && s.max.x > p.x0 && s.min.x < p.x1 && s.max.z > p.z0 && s.min.z < p.z1 && !(p.over && p.over.test(s.n)));
+  // The rides' own things standing on it (a pile of books, a post) block it too.
+  for (const r of RIDES) for (const [x0, z0, x1, z1] of r.blockOn?.[p.id] || []) stuff.push({ min: { x: x0, z: z0 }, max: { x: x1, z: z1 } });
+  const on = (x, z) => onPlatform(p, x - MARGIN, z - MARGIN) && onPlatform(p, x + MARGIN, z - MARGIN) && onPlatform(p, x - MARGIN, z + MARGIN) && onPlatform(p, x + MARGIN, z + MARGIN);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = p.x0 + (i + .5) * CELL, z = p.z0 + (j + .5) * CELL;
-    g[i + j * nx] = x > p.x0 + MARGIN && x < p.x1 - MARGIN && z > p.z0 + MARGIN && z < p.z1 - MARGIN &&
-      !stuff.some(s => x > s.min.x - MARGIN && x < s.max.x + MARGIN && z > s.min.z - MARGIN && z < s.max.z + MARGIN) ? 1 : 0;
+    g[i + j * nx] = on(x, z) && !stuff.some(s => x > s.min.x - MARGIN && x < s.max.x + MARGIN && z > s.min.z - MARGIN && z < s.max.z + MARGIN) ? 1 : 0;
   }
   levels.set(p.id, { ...p, nx, nz, g });
 }
@@ -830,6 +832,7 @@ function tick(dt, now) {
     }
   }
   for (const k of Object.values(kids)) drawKid(k, dt);
+  park.follow(Object.values(kids));
 
   // Visits: a brother in a monster's circle (or arriving where he was sent) starts it.
   if (players.length && !show) {
@@ -956,7 +959,13 @@ function cutaway(players, now) {
   const homeOf = show && [show.m.home.clone().setY(show.m.home.y + .3), show.m.home.clone().setY(show.m.home.y - .2)];
   const talking = show?.step === "talk";
   const changed = new Set();
+  // Never what a brother up high stands on (or is about to land on): the table, the bed under him.
+  const aloft = players.filter(k => k.pos.y > .2);
   for (const s of solid) {
+    if (!s.wall && aloft.some(k => s.max.y <= k.pos.y + .1 && k.pos.x > s.min.x - .3 && k.pos.x < s.max.x + .3 && k.pos.z > s.min.z - .3 && k.pos.z < s.max.z + .3)) {
+      if (s.hidden) { s.hidden = false; s.mesh.setMatrixAt(s.i, s.matrix); changed.add(s.mesh); }
+      continue;
+    }
     const forStar = star && (s.wall || talking && !homeOf.some(h => contains(s, h, 0))) && !contains(s, star, 0);
     const inWay = targets.some(t => hits(camera.position, t, s)) || (forStar && hits(camera.position, star, s));
     if (inWay) s.clearAt = now;
