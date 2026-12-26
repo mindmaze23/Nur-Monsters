@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>דף צביעה</title>
+<!-- A coloring page alone, as printed from the monster book: the page, and the monster's QR code at the foot
+     (scanning it brings the monster up in AR). The book loads this in a hidden frame and prints it, so nothing else
+     of the book (fonts, sound, 3D) goes into the print job. print.html?m=NN -->
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  html, body { margin: 0; background: #fff; }
+  .sheet { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4mm; height: 270mm; }
+  .sheet img { width: 100%; flex: 1; min-height: 0; object-fit: contain; }
+  .sheet .qr { flex: none; width: 28mm; height: 28mm; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div class="sheet"><img id="art" alt=""><img id="qr" class="qr" alt=""></div>
+<script>
+  const nn = String(parseInt(new URLSearchParams(location.search).get("m"), 10) || 1).padStart(2, "0");
+  const art = document.getElementById("art"), qr = document.getElementById("qr");
+  art.src = `kids/assets/m/${nn}/coloring.webp`;
+  qr.src = `media/ar/qr-${nn}.png`;
+  // Both pictures in (or failed), then the page is ready to print.
+  window.printReady = Promise.all([art, qr].map(i => i.decode().catch(() => {})));
+  // Opened on its own (not inside the book): print straight away.
+  if (window.parent === window) window.printReady.then(() => window.print());
+</script>
+</body>
+</html>

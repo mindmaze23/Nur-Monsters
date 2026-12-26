@@ -269,20 +269,28 @@ book.addEventListener("click", e => {
 // Printing a coloring page: first the page is shown and the question asked, on screen and aloud; then it is printed
 // alone on an A4 sheet, with the monster's QR code at the foot (scanning it brings the monster up in AR).
 function printColoring(id) {
-  const src = asset(id, "coloring.webp");
-  $("#askImg").src = src;
-  $("#printImg").src = src;
-  $("#printQr").src = `media/ar/qr-${pad2(id)}.png`;
+  printId = id;
+  $("#askImg").src = asset(id, "coloring.webp");
   $("#printAsk").hidden = false;
   play("kids/assets/voice/print_ask.mp3?v=2", null);
 }
+let printId = 0;
+// The sheet is printed from its own small page (print.html) in a hidden frame, not from the book itself: printing the
+// whole book page sent jobs the printer silently dropped, while the bare page prints every time.
 $("#askYes").addEventListener("click", () => {
   stopVoice();
   $("#printAsk").hidden = true;
-  // Print once both pictures are in.
-  const imgs = [$("#printImg"), $("#printQr")];
-  Promise.all(imgs.map(i => i.complete && i.naturalWidth ? null : new Promise(r => { i.onload = i.onerror = () => { i.onload = i.onerror = null; r(); }; })))
-    .then(() => window.print());
+  document.getElementById("printFrame")?.remove();
+  const frame = document.createElement("iframe");
+  frame.id = "printFrame";
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  frame.src = `print.html?m=${pad2(printId)}`;
+  frame.onload = () => frame.contentWindow.printReady.then(() => {
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+  });
+  document.body.append(frame);
 });
 $("#askNo").addEventListener("click", () => { stopVoice(); $("#printAsk").hidden = true; });
 function openViewer(img, video) {
