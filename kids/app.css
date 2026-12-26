@@ -359,7 +359,7 @@ html[dir="rtl"] .enc-glow { left: 70%; }
 }
 
 .video-box video { width: min(92vw, 900px); max-height: 80dvh; border-radius: 18px; background: #000; box-shadow: 0 20px 40px #000a; }
-.close-corner { position: absolute; top: 18px; left: 18px; }   /* the right corner is the mute button's */
+.close-corner { position: absolute; top: 18px; left: 18px; z-index: 5; }   /* the right corner is the mute button's */
 #viewer img { max-width: 90vw; max-height: 80dvh; border-radius: 12px; background: #fff; box-shadow: 0 20px 40px #000a; }
 
 /* ---------- album ---------- */

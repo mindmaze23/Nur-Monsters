@@ -834,6 +834,7 @@ cc.addEventListener("pointerdown", e => {
   Sound.sfx("splash", .5);
 });
 $("#colorUndo").addEventListener("click", () => { const d = colorUndo.pop(); if (d) { cctx.putImageData(d, 0, 0); Sound.sfx("tap"); } });
+$("#colorClose").addEventListener("click", () => { Sound.sfx("tap"); go("living"); });
 $("#colorBack").addEventListener("click", () => { Sound.sfx("tap"); go("color"); });
 $("#colorDone").addEventListener("click", async () => {
   saveArt(cc, "color");
@@ -985,6 +986,13 @@ $("#drawClear").addEventListener("click", () => {
   drawUndo.push(dctx.getImageData(0, 0, dc.width, dc.height));
   dctx.fillStyle = "#fff"; dctx.fillRect(0, 0, dc.width, dc.height);
   Sound.sfx("bloop");
+});
+// Leave without saving: the page is wiped so the next visit starts on a clean sheet.
+$("#drawClose").addEventListener("click", () => {
+  drawUndo = [];
+  dctx.fillStyle = "#fff"; dctx.fillRect(0, 0, dc.width, dc.height);
+  Sound.sfx("tap");
+  go("living");
 });
 $("#drawDone").addEventListener("click", async () => {
   saveArt(dc, "draw");

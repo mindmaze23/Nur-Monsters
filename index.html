@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kids/app.css">
+<link rel="stylesheet" href="kids/app.css?v=2">
 </head>
 <body>
 <div id="app">
@@ -115,6 +115,7 @@
   <section id="colorScreen" class="screen paper-screen">
     <div id="colorPick" class="pick-grid"></div>
     <div id="colorStudio" class="studio" hidden>
+      <button class="round-btn close-corner" id="colorClose" aria-label="יציאה בלי לשמור"><svg viewBox="0 0 48 48"><use href="#i-close"/></svg></button>
       <div class="canvas-wrap"><canvas id="colorCanvas"></canvas></div>
       <div id="colorPalette" class="palette"></div>
       <div class="studio-tools">
@@ -132,6 +133,7 @@
   </section>
 
   <section id="drawScreen" class="screen paper-screen">
+    <button class="round-btn close-corner" id="drawClose" aria-label="יציאה בלי לשמור"><svg viewBox="0 0 48 48"><use href="#i-close"/></svg></button>
     <div class="studio draw-studio">
       <div class="canvas-wrap paper"><canvas id="drawCanvas"></canvas></div>
       <div id="drawPalette" class="palette"></div>
@@ -254,6 +256,6 @@
 <script src="monster-stories.js"></script>
 <script src="kids/data.js"></script>
 <script src="media/ar/monsters.js"></script>
-<script src="kids/app.js"></script>
+<script src="kids/app.js?v=2"></script>
 </body>
 </html>
