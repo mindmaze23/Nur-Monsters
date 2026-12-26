@@ -343,4 +343,13 @@ const AR_ACTS = {
     { at: 3, after: 2.5, move: "shake" },
     { at: 4, move: "bow", fx: "bubbles" },
   ],
+  // Garbonit: lives in the sock drawer, dances ballet at night: a leg up to the ceiling, a twirl on tiptoe.
+  "46": [
+    { at: 0, move: "hop", fx: "stars" },
+    { at: 3, after: 1.5, move: "spin", fx: "notes" },
+    { at: 4, after: 1.8, move: "hop" },
+    { at: 4, after: 3.6, move: "spin", fx: "sparkles" },
+    { at: 5, move: "bow" },
+    { at: 6, move: "hop", fx: "hearts" },
+  ],
 };

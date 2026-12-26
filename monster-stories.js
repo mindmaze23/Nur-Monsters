@@ -363,5 +363,13 @@ const MONSTER_STORIES = {
     scene: "the round purple beet monster with a crown of spikes and pink cat eyes sitting in an armchair made of roots in a vegetable pot on the balcony, tasting soil from a tiny spoon",
     illustration: "media/stories/45.webp",
     voice: "media/stories/45.mp3"
+  },
+  46: {
+    title: "גרבונית רוקדת",
+    text: "במגירת הגרביים בחדר השינה גרה גרבונית. יש לה ראש תכול ועגול עם עין ורודה אחת גדולה ואוזני חתול, גוף סרוג כחול כמו גרב, ורגליים ארוכות ארוכות. כל לילה, כשהבית שקט, היא קופצת מהמגירה ורוקדת: מרימה רגל עד התקרה, מסתובבת על קצות האצבעות וקופצת קפיצות של בלט. ובבוקר? היא מתקפלת בחזרה למגירה, ממש כמו גרב.",
+    narrationText: "במגירת הגרביים בחדר השינה gará Garbonít. יש לה ראש tchól ועגול עם עין ורודה אחת גדולה ואוזני חתול, גוף sarúg כחול כמו gérev, ורגליים ארוכות ארוכות. כל לילה, כשהבית shakét, היא קופצת מהמגירה ורוקדת: מרימה רגל עד ה-tikrá, מסתובבת על קצות האצבעות וקופצת קפיצות של balét. ובבוקר? היא mitkapélet בחזרה למגירה, ממש כמו gérev.",
+    scene: "the tall thin knitted blue monster with one big pink eye, pink cat ears and very long legs dancing ballet at night next to an open drawer full of colorful socks in a cozy bedroom",
+    illustration: "media/stories/46.webp",
+    voice: "media/stories/46.mp3"
   }
 };

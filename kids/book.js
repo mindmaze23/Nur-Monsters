@@ -78,7 +78,7 @@ let who = localStorage.getItem("nur-kids.ar-who") === "emil" ? "emil" : "nur";
 
 function titlePage() {
   return `<div class="pg title-pg">${ORN}<h1>ספר<br>המפלצות<br>השלם</h1>
-    <p>כל 45 המפלצות שגרות בבית של נור ואמיל,<br>כל אחת בדף שלה.</p>
+    <p>כל 46 המפלצות שגרות בבית של נור ואמיל,<br>כל אחת בדף שלה.</p>
     <figure class="frame"><img src="media/people/emil-and-nur.webp" alt="נור ואמיל"></figure>${ORN}</div>`;
 }
 // The whole family in one picture, in the house's own drawn style (media/book/family.webp). The monsters' rail does

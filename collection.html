@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1c1428">
-  <meta name="description" content="אוסף 45 המפלצות של נור. ציורים, סיפורים, סרטונים ודפי צביעה.">
+  <meta name="description" content="אוסף 46 המפלצות של נור. ציורים, סיפורים, סרטונים ודפי צביעה.">
   <title>המפלצות של נור</title>
   <style>
 :root {
@@ -246,11 +246,11 @@ dialog img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: conta
   <div id="print-page" aria-hidden="true"><h1></h1><img alt=""></div>
   <div id="notice" role="status" aria-live="polite" hidden></div>
   <noscript>כדי לפתוח את אוסף המפלצות, יש להפעיל JavaScript בדפדפן.</noscript>
-<script src="monster-types.js"></script>
-<script src="gallery-data.js"></script>
-<script src="house-homes.js"></script>
+<script src="monster-types.js?v=2"></script>
+<script src="gallery-data.js?v=2"></script>
+<script src="house-homes.js?v=2"></script>
 <script src="owners-stories.js"></script>
-<script src="monster-stories.js"></script>
+<script src="monster-stories.js?v=2"></script>
 <script>
 "use strict";
 
@@ -305,10 +305,9 @@ function nav(back = "#collection", label = "חזרה לספר") {
 }
 
 const PER_PAGE = 4;
-// Monsters that were filmed but never joined the main 45. They only have their videos.
-const EXTRA_MONSTERS = [
-  { key: "blue-stripes", name: "המפלצת הסרוגה", thumb: "media/extras/blue-stripes.webp", clips: [{ id: 60 }, { id: 68 }] },
-];
+// Monsters that were filmed but never joined the main book. They only have their videos.
+// The knitted one (clips 60, 68) joined the main book as Garbonit, monster 46.
+const EXTRA_MONSTERS = [];
 const monsterPages = Math.ceil(GALLERY.monsters.length / PER_PAGE);
 const pageCount = () => monsterPages + Math.ceil(EXTRA_MONSTERS.length / PER_PAGE);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
