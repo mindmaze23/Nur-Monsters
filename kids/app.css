@@ -69,6 +69,9 @@ svg { display: block; }
 /* The way back out to the garden, in the corner where the room's own front door would be. */
 .exit-btn { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left)); z-index: 2; }
 .exit-btn svg { scale: -1 1; }
+/* Hide and seek in the yard: a bush with eyes in the gate's corner. */
+.hide-btn { position: absolute; z-index: 2; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: max(14px, env(safe-area-inset-left)); background: #d9f2c4; animation: nudge 2.4s ease-in-out infinite; }
+.hide-btn svg { width: 46px; height: 46px; }
 .scene { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; translate: -50% -50%; }
 .scene > img { display: block; width: 100%; height: 100%; }
 .spot-btn {
