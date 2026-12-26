@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { createActor } from "./act.js";
-import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound, onPlatform } from "./park.js";
+import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound, onPlatform } from "./park.js?v=4";
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
