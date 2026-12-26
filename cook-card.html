@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>כרטיס מתכון</title>
+<!-- A recipe card from Rivoni's kitchen, to cook the dish for real with a grown-up: the dish as the child decorated
+     it, what you need, and the steps. cook.html shows it as a preview (&preview=1) and prints it from a hidden frame,
+     so nothing else of the game goes into the print job. cook-card.html?r=pancakes -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  html, body { margin: 0; background: #fff; color: #5a3b22; font-family: "Fredoka", "Varela Round", system-ui, sans-serif; }
+  .sheet { position: relative; width: 210mm; height: 297mm; padding: 12mm 14mm; box-sizing: border-box; overflow: hidden;
+    background: #fffaf0; border: 3mm solid #f3c98b; border-radius: 6mm; }
+  header { display: flex; align-items: center; gap: 6mm; }
+  header img { height: 32mm; }
+  h1 { margin: 0; font-size: 15mm; line-height: 1.1; }
+  .serves { margin: 1mm 0 0; font-size: 6mm; color: #8a6a4a; }
+  .dish { position: relative; width: 88mm; margin: 4mm auto 2mm; }
+  .dish > img { display: block; width: 100%; }
+  .dish .top { position: absolute; width: 20%; translate: -50% -50%; }
+  h2 { margin: 3mm 0 2mm; font-size: 8mm; border-bottom: 1mm dashed #f3c98b; padding-bottom: 1mm; }
+  .need { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 8mm; margin: 0; padding: 0; list-style: none; font-size: 6.2mm; }
+  .need li { display: flex; align-items: center; gap: 3mm; min-height: 12mm; }
+  .need img { width: 12mm; height: 12mm; object-fit: contain; }
+  .need .dot { width: 12mm; text-align: center; font-size: 8mm; color: #f3a64b; }
+  .how { margin: 0; padding: 0 9mm 0 0; font-size: 6mm; line-height: 1.45; }
+  .how li { margin-bottom: 1.2mm; padding-right: 1mm; }
+  .how li::marker { font-weight: 700; color: #e58a2e; }
+  footer { position: absolute; left: 14mm; right: 14mm; bottom: 10mm; display: flex; align-items: center; justify-content: space-between; font-size: 6mm; }
+  footer b { font-size: 7mm; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <img src="kids/assets/m/18/sticker.webp?v=3" alt="">
+    <div><h1 id="title"></h1><p class="serves" id="serves"></p></div>
+  </header>
+  <div class="dish" id="dish"><img id="dishImg" alt=""></div>
+  <h2>מה צריך</h2>
+  <ul class="need" id="need"></ul>
+  <h2>איך מכינים</h2>
+  <ol class="how" id="how"></ol>
+  <footer><span>מכינים יחד עם מבוגר: הוא אחראי על האש והתנור.</span><b>בתיאבון!</b></footer>
+</div>
+<script src="kids/cook-data.js?v=1"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const r = RECIPES.find(x => x.id === params.get("r")) || RECIPES[0];
+  const pic = k => `kids/assets/cook/${k}.webp?v=1`;
+  const deco = (() => { try { return JSON.parse(localStorage.getItem("nur-kids.cook")).deco[r.id] || []; } catch { return []; } })();
+  document.getElementById("title").textContent = r.card.title;
+  document.getElementById("serves").textContent = r.card.serves;
+  document.getElementById("dishImg").src = pic(r.dish);
+  for (const d of deco) {
+    const t = new Image();
+    t.className = "top"; t.src = pic(d.k); t.style.cssText = `left:${d.x}%;top:${d.y}%;rotate:${d.r}deg`;
+    document.getElementById("dish").append(t);
+  }
+  document.getElementById("need").innerHTML = r.card.ingredients
+    .map(([k, text]) => `<li>${k ? `<img src="${pic(k)}" alt="">` : '<span class="dot">•</span>'}${text}</li>`).join("");
+  document.getElementById("how").innerHTML = r.card.steps.map(s => `<li>${s}</li>`).join("");
+  // Every picture in (or failed), and the fonts, then the card is ready to print.
+  window.printReady = Promise.all([...document.images].map(i => i.decode().catch(() => {})).concat(document.fonts.ready));
+  if (window.parent === window && !params.has("preview")) window.printReady.then(() => window.print());
+</script>
+</body>
+</html>

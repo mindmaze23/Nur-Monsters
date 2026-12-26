@@ -5,7 +5,7 @@ Approved by the user on 2026-12-27, with a Kolbo cap of 350 credits for the whol
 ## The living room, redrawn
 - `kids/assets/living.webp` was redrawn from the old picture (same style and furniture) with four doors and a carrot
   tunnel: pink = party, blue = flashlight game, green = stories, **orange = Rivoni's kitchen (`cook.html`)**,
-  tunnel = Gizron's race (`race.html`). The orange door gets its button once `cook.html` exists.
+  tunnel = Gizron's race (`race.html`). The orange door opens `cook.html`.
 
 ## A. Hide and seek in the yard (`hide.html`, `kids/hide.js`, `kids/hide.css`)
 - A new, wide, sunny backyard (`kids/assets/hide/yard.webp`) with hiding places: the tree, bushes, the porch rail,
@@ -21,7 +21,7 @@ Approved by the user on 2026-12-27, with a Kolbo cap of 350 credits for the whol
 - Monsters react with a trick and sounds only. A short spoken line for each of the 46 monsters (~460 credits)
   is an option for later.
 
-## B. Rivoni's kitchen (`cook.html`) — next
+## B. Rivoni's kitchen (`cook.html`, `kids/cook.js`, `kids/cook-data.js`, `cook-card.html`)
 - 2D worktop in the Nuri style: bowl, pan, oven, a shelf of ingredients; Rivoni beside it, in his own voice.
 - Pick a recipe from a picture cookbook; each step is spoken by Rivoni with a small picture. Drag ingredients into
   the bowl (counting practice), and a gesture for each action (stir in circles, tap to crack, swipe to cut, flick to
@@ -32,3 +32,10 @@ Approved by the user on 2026-12-27, with a Kolbo cap of 350 credits for the whol
 - Five real recipes: pancakes, fruit salad, chocolate-chip cookies, pizza, banana shake.
 - Rivoni's lines: one recording per recipe, cut automatically at the pauses.
 - Order: pancakes end to end first, then the other four.
+
+### Built so far
+- Kitchen picture `kids/assets/cook/kitchen.webp`; 45 ingredient, tool, dish and topping pictures in `kids/assets/cook/`
+  (cut from five sticker sheets).
+- Rivoni's lines: `media/cook/common.mp3` (13 lines shared by every recipe) and `media/cook/pancakes.mp3` (11),
+  cut by `tools/cook/cut.py` into `media/cook/NAME-NN.mp3`. Each new recipe needs one recording of its own.
+- Pancakes, end to end. The other four show in the cookbook as "בקרוב".
