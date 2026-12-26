@@ -186,12 +186,47 @@ export const RIDES = [
   },
 ];
 
+/* ---- the house roller coaster ---- */
+// One closed loop through the big open room: out of the station in the dining area's corner, up the lift hill
+// along the balcony doors, down and round over the sofa, up onto the wardrobe (a stop), along the hall, across the
+// living room and over the dining table (a stop), and home. Heights are the car's floor, in giant metres.
+export const COASTER = {
+  pts: [
+    [29.6, .8, 11.9], [27.0, .8, 11.9],
+    [23.5, 3.2, 11.7], [17.5, 8.4, 11.5],
+    [11.0, 5.2, 11.5], [5.6, 6.4, 12.2], [3.5, 7.6, 16.5],
+    [3.4, 8.4, 22.0], [3.4, 6.8, 30.0], [3.3, 8.2, 38.0], [3.9, 6.8, 44.6],
+    [7.0, 6.6, 48.2], [10.8, 9.0, 48.3], [13.6, 11.75, 48.0], [16.8, 11.75, 47.8], [20.6, 11.75, 47.6],
+    [24.0, 10.7, 46.2], [25.0, 8.6, 41.5], [25.0, 6.6, 35.0], [24.0, 6.0, 28.5],
+    [19.0, 6.6, 25.6], [12.0, 6.4, 25.0], [7.2, 5.8, 23.8], [5.6, 5.2, 21.2], [8.0, 4.65, 20.2],
+    [12.0, 4.6, 20.2], [16.0, 4.6, 20.2], [20.5, 4.65, 20.2], [24.5, 4.0, 19.4],
+    [28.6, 3.3, 17.4], [30.3, 2.4, 14.4],
+  ],
+  lift: [0, 3],          // from this point to that one the car is pulled up slowly
+  // Where the car stops, where a brother steps in (ring) and where he steps off (off), on which level.
+  stations: [
+    { id: "main", at: 1, level: null, ring: [28.4, 13.6], off: [28.4, 13.6] },
+    { id: "wardrobe", at: 14, level: "wardrobe", ring: [16.8, 46.3], off: [16.8, 46.3] },
+    { id: "table", at: 26, level: "dining-table", ring: [16.0, 18.6], off: [16.0, 18.6] },
+  ],
+};
+// The coaster as rides, so a trip can use it: from each station's circle to every other one. Stepping into a
+// circle with nowhere in particular to go takes the whole way round to the main station (default).
+for (const b of COASTER.stations) for (const e of COASTER.stations) {
+  if (b === e && b.id !== "main") continue;
+  RIDES.push({
+    id: `coaster:${b.id}>${e.id}`, kind: "coaster", prop: "coaster", board: b, exit: e, default: e.id === "main",
+    from: { level: b.level, x: b.ring[0], z: b.ring[1] }, to: { level: e.level, x: e.off[0], z: e.off[1] }, time: 40, cam: "follow",
+  });
+}
+let CL = null;     // the coaster's laid-out track (curve, length, where each station is), made by buildPark
+
 const V3 = (THREE, a) => new THREE.Vector3(a[0], a[1], a[2]);
 const levelOf = id => (id ? PLATFORMS.find(p => p.id === id).y : 0);
 const KID_HANG = 1.45;     // from a brother's feet up to the wire he holds
 
 /* ---------------- building the rides ---------------- */
-export function buildPark({ THREE, scene, texture }) {
+export function buildPark({ THREE, scene, texture, surface = () => 0 }) {
   const cache = new Map();
   const mat = (hex, kind) => {
     const key = hex + (kind || "");
@@ -495,6 +530,7 @@ export function buildPark({ THREE, scene, texture }) {
   const ringGeo = new THREE.RingGeometry(.7, .95, 40), arrowGeo = new THREE.ConeGeometry(.32, .6, 4);
   const marks = [];
   for (const r of RIDES) {
+    if (r.kind === "coaster") continue;
     if (r.build) BUILD[r.build](r);
     const y = levelOf(r.from.level) + (r.kind === "bounce" ? r.tramp[1] : 0);
     const goesUp = levelOf(r.to.level) > levelOf(r.from.level);
@@ -506,6 +542,92 @@ export function buildPark({ THREE, scene, texture }) {
     arrow.userData.ride = r.id;
     group.add(ring, arrow);
     marks.push({ r, ring, arrow, y });
+  }
+  /* ---- the roller coaster: track, posts, stations and the car ---- */
+  const coasterBlock = [];
+  {
+    const curve = new THREE.CatmullRomCurve3(COASTER.pts.map(p => V3(THREE, p)), true, "centripetal");
+    const L = curve.getLength(), N = Math.ceil(L / .25);
+    // How far along the track each of its points is (the stations and the lift hill are given as points).
+    const sOf = i => { const P = V3(THREE, COASTER.pts[i]); let best = 0, bd = Infinity; for (let j = 0; j < N; j++) { const d = curve.getPointAt(j / N).distanceTo(P); if (d < bd) { bd = d; best = j; } } return best / N * L; };
+    const stationS = Object.fromEntries(COASTER.stations.map(st => [st.id, sOf(st.at)]));
+    let top = 0; for (let j = 0; j < N; j++) top = Math.max(top, curve.getPointAt(j / N).y);
+    CL = { curve, L, stationS, lift: COASTER.lift.map(sOf), top };
+    // Two red rails and a yellow spine underneath, sleepers across, blue posts down to whatever is below.
+    const side = t => new THREE.Vector3().crossVectors(t, UP).normalize();
+    const off = (dx, dy) => new THREE.CatmullRomCurve3(Array.from({ length: N }, (_, j) => {
+      const u = j / N, p = curve.getPointAt(u), t = curve.getTangentAt(u);
+      return p.addScaledVector(side(t), dx).add(new THREE.Vector3(0, dy, 0));
+    }), true);
+    for (const dx of [-.45, .45]) add(new THREE.Mesh(new THREE.TubeGeometry(off(dx, .06), N, .07, 6, true), mat(0xff4f6a)), false);
+    add(new THREE.Mesh(new THREE.TubeGeometry(off(0, -.2), N, .13, 6, true), mat(0xffd23f)), false);
+    const nSleep = Math.floor(L / .8), sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(1.15, .08, .16), mat(0xb07a45, "wood"), nSleep);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < nSleep; i++) {
+      const u = i / nSleep, p = curve.getPointAt(u), t = curve.getTangentAt(u);
+      q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(t.x, 0, t.z).normalize());
+      sleepers.setMatrixAt(i, m4.compose(p.clone().add(new THREE.Vector3(0, -.02, 0)), q, one));
+    }
+    sleepers.receiveShadow = true; group.add(sleepers);
+    // Posts every few metres, down to the floor or the furniture under the track; none at the low station part.
+    const posts = [];
+    for (let d = 2; d < L; d += 4.5) {
+      const p = curve.getPointAt(d / L), below = surface(p.x, p.z, p.y);
+      if (p.y - below > 1.2) posts.push([p.x, p.z, below, p.y - .3]);
+    }
+    const pm = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13, .13, 1, 8), mat(0x4fa8ff), posts.length);
+    posts.forEach(([x, z, y0, y1], i) => pm.setMatrixAt(i, m4.compose(new THREE.Vector3(x, (y0 + y1) / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, y1 - y0, 1))));
+    pm.castShadow = true; group.add(pm);
+    for (const [x, z, y0] of posts) if (y0 < .1) coasterBlock.push([x - .2, z - .2, x + .2, z + .2]);
+    // Where the track runs low, nobody walks under it.
+    for (let d = 0; d < L; d += .5) { const p = curve.getPointAt(d / L); if (p.y < 2.2) coasterBlock.push([p.x - .75, p.z - .75, p.x + .75, p.z + .75]); }
+    // The main station: a striped roof on four posts and a sign.
+    const ms = curve.getPointAt(stationS.main / L);
+    for (const [dx, dz] of [[-2, -1.1], [2, -1.1], [-2, 1.1], [2, 1.1]]) add(rod(new THREE.Vector3(ms.x + dx, 0, ms.z + dz), new THREE.Vector3(ms.x + dx, 4.2, ms.z + dz), .12, mat(0xffffff), 8));
+    for (let i = 0; i < 6; i++) { const b = box(.7, .2, 2.8, mat(i % 2 ? 0xff5a5a : 0xffffff)); b.position.set(ms.x - 1.75 + i * .7, 4.3, ms.z); add(b); }
+    for (const st of COASTER.stations) {
+      const sign = canvasTex(256, 96, g => {
+        g.fillStyle = "#ffd23f"; g.fillRect(0, 0, 256, 96); g.strokeStyle = "#7a4a2a"; g.lineWidth = 10; g.strokeRect(5, 5, 246, 86);
+        g.fillStyle = "#2a1b4d"; g.font = "bold 44px Fredoka, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl";
+        g.fillText(st.id === "main" ? "רכבת הבית" : "תחנה", 128, 50);
+      });
+      const y = st.level ? PLATFORMS.find(p => p.id === st.level).y : 0, at = new THREE.Vector3(st.ring[0], y, st.ring[1]);
+      const toTrack = curve.getPointAt(stationS[st.id] / L).sub(at).setY(0).normalize();
+      const post = rod(at.clone().addScaledVector(toTrack, -1.3).add(new THREE.Vector3(.9, 0, 0)), at.clone().addScaledVector(toTrack, -1.3).add(new THREE.Vector3(.9, 2.4, 0)), .07, mat(0x7a4a2a), 6);
+      add(post);
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .6), new THREE.MeshStandardMaterial({ map: sign, side: THREE.DoubleSide, roughness: .8 }));
+      board.position.copy(post.position).add(new THREE.Vector3(0, 1.2, 0)); board.rotation.y = Math.atan2(toTrack.x, toTrack.z);
+      add(board, false);
+    }
+    // The car: red, a yellow band, a little headlight; a brother sits in it.
+    const make = () => {
+      const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+      const red = mat(0xff4f6a, "plain");
+      const floor = box(1.1, .12, 1.5, red); floor.position.y = .06; body.add(floor);
+      for (const [w, d, x, z] of [[1.1, .12, 0, .69], [1.1, .12, 0, -.69], [.12, 1.5, .49, 0], [.12, 1.5, -.49, 0]]) { const b = box(w, .55, d, red); b.position.set(x, .33, z); body.add(b); }
+      const band = box(1.14, .12, 1.54, mat(0xffd23f)); band.position.y = .5; body.add(band);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1a8 })); lamp.position.set(0, .35, -.78); body.add(lamp);
+      for (const x of [-.45, .45]) for (const z of [-.5, .5]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .1, 10), mat(0x3b3b44)); w.rotation.z = Math.PI / 2; w.position.set(x, -.05, z); body.add(w); }
+      group.add(g);
+      return g;
+    };
+    const placeAt = (g, s) => {
+      const u = ((s % L) + L) % L / L, p = curve.getPointAt(u), t = curve.getTangentAt(u);
+      g.position.copy(p);
+      const up = UP.clone().addScaledVector(t, -t.dot(UP)).normalize(), across = new THREE.Vector3().crossVectors(up, t.clone().negate()).normalize();
+      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, t.clone().negate()));   // the car's front (-z) along the track
+    };
+    const idle = make(); placeAt(idle, stationS.main);
+    props.coaster = { idle, make, place(g, k, R) { placeAt(g, R.s); } };
+    // A circle at each station.
+    for (const st of COASTER.stations) {
+      const r = RIDES.find(r => r.kind === "coaster" && r.board === st && r.default), y = st.level ? PLATFORMS.find(p => p.id === st.level).y : 0;
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffb13d, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(st.ring[0], y + .05, st.ring[1]); ring.userData.ride = r.id;
+      const arrow = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xffb13d })); arrow.rotation.x = Math.PI; arrow.userData.ride = r.id;
+      group.add(ring, arrow);
+      marks.push({ r, ring, arrow, y });
+    }
   }
   // Invisible lids on the platforms, for taps: one per rectangle (the round table's square is close enough).
   const picks = PLATFORMS.flatMap(p => (p.rects || [[p.x0, p.x1, p.z0, p.z1]]).map(([a, b, c, d]) => {
@@ -519,7 +641,7 @@ export function buildPark({ THREE, scene, texture }) {
   const carried = new Map();
   let busyNow = new Set();
   return {
-    picks, marks: marks.flatMap(m => [m.ring, m.arrow]),
+    picks, marks: marks.flatMap(m => [m.ring, m.arrow]), coasterBlock,
     update(now) {
       for (const m of marks) {
         // A ride someone is on hides its circle and arrow, so they do not stand in the camera's way.
@@ -533,14 +655,13 @@ export function buildPark({ THREE, scene, texture }) {
     follow(kids) {
       const busy = new Set();
       for (const k of kids) {
-        const R = k.on && k.ride, P = R && props[R.r.id], mine = R && k.name + "|" + R.r.id;
+        const R = k.on && k.ride, id = R && (R.r.prop || R.r.id), P = R && props[id], mine = R && k.name + "|" + id;
         for (const [key, g] of carried) if (key.startsWith(k.name + "|") && key !== mine) g.visible = false;
-        if (R) busy.add(R.r.id);
+        if (R) busy.add(R.r.id), busy.add(id);
         if (!P) continue;
         if (!carried.has(mine)) carried.set(mine, P.make());
         const g = carried.get(mine);
         g.visible = true; P.place(g, k, R);
-        busy.add(R.r.id);
       }
       for (const [id, P] of Object.entries(props)) if (P.idle) P.idle.visible = !busy.has(id);
       busyNow = busy;
@@ -579,6 +700,16 @@ function rideWay(THREE, r) {
 
 // Starts a ride for a brother: from wherever he stands (a step from the circle's middle) along the ride's way.
 export function startRide(THREE, k, r) {
+  if (r.kind === "coaster") {
+    // The car waits at the station: a hop in, then off round the loop; every station ahead is a stop, and the
+    // ride ends at the one he means to get off at (or, at the latest, back at the main station).
+    const s0 = CL.stationS[r.board.id];
+    const stops = COASTER.stations.map(st => ({ st, dist: ((CL.stationS[st.id] - s0) % CL.L + CL.L) % CL.L }))
+      .map(x => (x.dist < .5 ? { ...x, dist: CL.L } : x)).filter(x => x.st !== r.board || x.st.id === "main").sort((a, b) => a.dist - b.dist);
+    k.ride = { r, phase: "board", from: k.pos.clone(), t: 0, s: s0, d: 0, stops, exit: r.exit.id, frame: "back_stand", flip: 1 };
+    k.path = [];
+    return;
+  }
   const { pts, smooth } = rideWay(THREE, r);
   const P = pts.map(p => V3(THREE, p));
   if (k.pos.distanceTo(P[0]) > .05) P.unshift(k.pos.clone());
@@ -597,7 +728,51 @@ const HOP = { slide: .35, zip: .3 };
 const BOUNCES = [[.42, 1.0], [.48, 1.9], [.54, 3.0]];     // [seconds, height] of each bounce on the trampoline
 
 // One frame of a ride. Returns true when it is over and the brother stands at its far end.
+// One frame on the roller coaster.
+function stepCoaster(THREE, k, dt, levelY) {
+  const R = k.ride, C = CL, seat = () => C.curve.getPointAt(((R.s % C.L) + C.L) % C.L / C.L).add(new THREE.Vector3(0, .25, 0));
+  const hop = (to, then) => {
+    R.t += dt; const q = Math.min(1, R.t / .5);
+    k.pos.copy(R.from).lerp(to, q); k.pos.y += Math.sin(q * Math.PI) * .6;
+    if (q >= 1) then();
+  };
+  if (R.phase === "board") { hop(seat(), () => { R.phase = "run"; }); return false; }
+  if (R.phase === "off") {
+    const st = R.at, to = new THREE.Vector3(st.off[0], levelY(st.level), st.off[1]);
+    let done = false;
+    hop(to, () => { done = true; });
+    if (!done) return false;
+    k.pos.copy(to); k.level = st.level; k.ride = null;
+    return true;
+  }
+  if (R.phase === "stop") {
+    R.wait -= dt;
+    k.pos.copy(seat());
+    if (R.exit === R.at.id) { R.phase = "off"; R.t = 0; R.from = k.pos.clone(); }
+    else if (R.wait <= 0) { R.phase = "run"; R.at = null; }
+    return false;
+  }
+  // Running: pulled up the lift hill slowly, then as fast as the drop from the top allows, braking into a stop.
+  const here = ((R.s % C.L) + C.L) % C.L, p = seat();
+  const onLift = C.lift[0] <= C.lift[1] ? here >= C.lift[0] && here < C.lift[1] : here >= C.lift[0] || here < C.lift[1];
+  let v = onLift ? 2.6 : Math.min(12, 2.2 + Math.sqrt(2 * 9.8 * Math.max(0, C.top - p.y)) * .75);
+  const next = R.stops[0];
+  if (next) v = Math.min(v, 1.2 + (next.dist - R.d) * 1.1);
+  R.s += v * dt; R.d += v * dt;
+  k.pos.copy(seat());
+  const t = C.curve.getTangentAt(((R.s % C.L) + C.L) % C.L / C.L);
+  if (Math.hypot(t.x, t.z) > .02) k.heading = Math.atan2(-t.x, -t.z);
+  R.speed = v;
+  if (next && R.d >= next.dist) {
+    R.stops.shift(); R.s += next.dist - R.d; R.d = next.dist; R.at = next.st;
+    if (next.st.id === R.exit || next.st.id === "main") { R.phase = "off"; R.t = 0; R.from = seat(); }
+    else { R.phase = "stop"; R.wait = 3; }
+  }
+  return false;
+}
+
 export function stepRide(THREE, k, dt, levelY) {
+  if (k.ride.r.kind === "coaster") return stepCoaster(THREE, k, dt, levelY);
   const R = k.ride, r = R.r;
   R.t += dt;
   const p = Math.min(1, R.t / r.time);
@@ -689,6 +864,7 @@ export function rideSound(kind, muted) {
       }
     };
     if (kind === "slide") noise(1.4, "bandpass", 2400, 400, .35);
+    else if (kind === "coaster") notes(10, .3, 700, 0, "square", .04, .03);          // the lift chain's clack, clack
     else if (kind === "zip") {
       // The trolley's wheel singing along the wire, higher and higher.
       noise(4, "bandpass", 900, 2600, .22);

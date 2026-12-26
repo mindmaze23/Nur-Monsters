@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { createActor } from "./act.js";
-import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound, onPlatform } from "./park.js?v=4";
+import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound, onPlatform } from "./park.js?v=5";
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
@@ -138,7 +138,9 @@ const contains = (b, p, pad) => ["x", "y", "z"].every(k => p[k] > b.min[k] + pad
 }
 
 // The amusement park's rides (kids/park.js).
-const park = buildPark({ THREE, scene, texture });
+// What the coaster's posts stand on: the top of the furniture under a point, or the floor.
+const surface = (x, z, below) => solid.reduce((top, s) => (!s.wall && s.max.y < below - .5 && s.max.y > top && x > s.min.x && x < s.max.x && z > s.min.z && z < s.max.z ? s.max.y : top), 0);
+const park = buildPark({ THREE, scene, texture, surface });
 
 /* ---------------- where the brothers can walk ---------------- */
 // Walls come from the house itself, so nobody walks through one; door gaps stay open. Furniture comes from the
@@ -162,6 +164,7 @@ for (const c of DATA.colliders) block(c[0] * GIANT, c[1] * GIANT, c[2] * GIANT, 
 for (const s of solid) if (!s.wall && s.min.y < 1.1 && s.max.y > .3 && !OPEN.test(s.n)) block(s.min.x, s.min.z, s.max.x, s.max.z);
 // The amusement park's rides stand on the floor too (a ladder's feet, a slide's pole).
 for (const r of RIDES) for (const b of r.block || []) block(...b);
+for (const b of park.coasterBlock) block(...b);
 const free = (x, z) => x >= 0 && z >= 0 && x < NX * CELL && z < NZ * CELL && inside(x / GIANT, z / GIANT) && !blocked[cellOf(x, z)[0] + cellOf(x, z)[1] * NX];
 const walk = new Uint8Array(NX * NZ);
 for (let ix = 0; ix < NX; ix++) for (let iz = 0; iz < NZ; iz++) walk[ix + iz * NX] = free((ix + .5) * CELL, (iz + .5) * CELL) ? 1 : 0;
@@ -743,6 +746,22 @@ function beginRide(k, r) {
   if (mode === "together" && k === hero) { other(k).queued = { r, at: simTime + clock.elapsedTime + .5 }; other(k).path = []; }
   hero.trail.length = 0;
 }
+// Getting off the coaster at this stop (in Together, his brother gets off there too).
+$("#offBtn").addEventListener("click", () => {
+  for (const k of Object.values(kids)) {
+    const R = k.ride;
+    if (!R || R.r.kind !== "coaster" || !(mode === "two" || k === hero || mode === "together")) continue;
+    const here = COASTER_STOP(k);
+    if (here) R.exit = here;
+  }
+  sfx("tap");
+});
+// The stop a rider is waiting at, or, for his brother just behind in Together, the one the hero is waiting at.
+function COASTER_STOP(k) {
+  if (k.ride.phase === "stop") return k.ride.at.id;
+  const h = hero?.ride;
+  return mode === "together" && h?.phase === "stop" ? h.at.id : null;
+}
 // No camera control: a short press without moving is a tap (walk there, or visit the monster touched).
 let downAt = null;
 canvas.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
@@ -813,12 +832,18 @@ function tick(dt, now) {
   // After a ride, a circle he lands in waits until he has stepped out of it.
   for (const k of players) {
     if (k.ride || k.queued || (mode === "together" && k !== hero)) continue;
+    // Several rides can share a circle (the coaster's stations): the one his trip needs, else the usual one.
     let inRing = null;
-    for (const r of RIDES) if ((r.from.level ?? null) === (k.level ?? null) && Math.hypot(k.pos.x - r.from.x, k.pos.z - r.from.z) < .9) inRing = r;
+    for (const r of RIDES) if ((r.from.level ?? null) === (k.level ?? null) && Math.hypot(k.pos.x - r.from.x, k.pos.z - r.from.z) < .9) {
+      if (!inRing || r === k.goal?.ride || (r.default && inRing !== k.goal?.ride)) inRing = r;
+    }
     if (!inRing) { k.rideFree = true; continue; }
     const meant = k.goal?.ride === inRing || (!k.goal && (k.keyed || !k.path.length));
     if (k.rideFree && meant && !(show && show.kid === k)) beginRide(k, inRing);
   }
+  // At a coaster stop: the big "get off here" button, for whoever can press it.
+  const stopped = players.find(k => (mode === "two" || k === hero) && k.ride?.phase === "stop" && k.ride.at.id !== k.ride.exit);
+  $("#offBtn").hidden = !stopped;
   // Together: the other brother follows a little behind, along the same footsteps.
   if (mode === "together" && !hero.ride && !other(hero).ride && !other(hero).queued) {
     const b = other(hero), tr = hero.trail;
@@ -878,6 +903,10 @@ function tick(dt, now) {
       m.actor.play(["hop", "shake", "spin"][Math.floor(Math.random() * 3)]);
       m.nextMove = now + 4 + Math.random() * 3;
     }
+    // A hint from the coaster: a monster not found yet waves (hops) as the train goes by.
+    if (!seen && m.actor && show?.m !== m && now > (m.nextWave || 0) && players.some(k => k.ride?.r.kind === "coaster" && k.ride.phase === "run" && Math.hypot(k.pos.x - m.root.position.x, k.pos.z - m.root.position.z) < 8)) {
+      m.actor.play("hop"); m.nextWave = now + 1.6;
+    }
     m.actor?.update(dt);
     if (m.model) {
       const k = show?.m === m ? show.kid : players.reduce((a, b) => (a && a.pos.distanceTo(m.root.position) < b.pos.distanceTo(m.root.position) ? a : b), null);
@@ -904,7 +933,9 @@ function tick(dt, now) {
   // On a ride the camera watches from the ride's own side, a little further out.
   if (lead?.ride && !close) {
     const c = lead.ride.r.cam;
-    wantTheta = c.theta; want = { back: c.back, up: c.up, ahead: 0, aim: .9 };
+    // On the coaster: in the car with him, just behind and over his shoulder, looking down the track.
+    if (c === "follow") { wantTheta = lead.heading; want = { back: 3.6, up: 2.0, ahead: 4, aim: .9 }; }
+    else { wantTheta = c.theta; want = { back: c.back, up: c.up, ahead: 0, aim: .9 }; }
   }
   if (close) {
     // Behind the visitor and a little to the side, both of them in the picture.
@@ -914,7 +945,7 @@ function tick(dt, now) {
     wantTheta = Math.atan2(kid.x - m.x, kid.z - m.z) + MEET_CAM.side;
     want = { ...MEET_CAM, back: MEET_CAM.back + gap * .5 };
   }
-  const ease = 1 - Math.exp(-dt * (close ? 2.5 : 4));
+  const ease = 1 - Math.exp(-dt * (close ? 2.5 : lead?.ride?.r.kind === "coaster" ? 8 : 4));
   theta += angleTo(theta, wantTheta) * ease;
   focus.y = lead && !close ? lead.pos.y : (show ? show.kid.pos.y : 0);
   look.lerp(focus, ease);

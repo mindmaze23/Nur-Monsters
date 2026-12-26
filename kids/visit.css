@@ -79,3 +79,11 @@ button { font: inherit; cursor: pointer; }
 .visit-body p { margin: 0 0 16px; font-family: "Varela Round", "Fredoka", sans-serif; font-size: clamp(17px, 2.3vmin, 21px); line-height: 1.8; }
 .visit-actions { display: flex; gap: 14px; }
 @media (max-aspect-ratio: 1/1) { .visit-card { grid-template-columns: 1fr; } }
+
+/* The coaster's "get off here" button, big and bouncy at the bottom of the screen. */
+.off-btn {
+  position: absolute; bottom: calc(26px + var(--safe-b)); left: 50%; transform: translateX(-50%); padding: 14px 34px; border-radius: 34px;
+  background: var(--lamp); border: 4px solid var(--wood); box-shadow: 0 6px 0 var(--wood); font: inherit; font-size: clamp(24px, 4.5vmin, 36px); font-weight: 700;
+  color: inherit; cursor: pointer; animation: pop-in .45s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.off-btn:active { transform: translateX(-50%) translateY(4px); box-shadow: 0 2px 0 var(--wood); }
