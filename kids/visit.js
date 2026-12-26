@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { createActor } from "./act.js";
-import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound, onPlatform } from "./park.js?v=5";
+import { PLATFORMS, RIDES, buildPark, startRide, stepRide, rideSound, onPlatform } from "./park.js?v=6";
 
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
@@ -404,9 +404,9 @@ const AT_ONCE = 20;
 const ALL_IDS = MONSTERS.map(m => m.id);
 const monsters = [];     // the monsters in the house right now
 const byId = new Map();
-function makeMonster(id, x, z) {
+function makeMonster(id, x, z, level = null) {
   const nn = pad2(id);
-  const home = new THREE.Vector3(x, 0, z), floor = home.clone();
+  const home = new THREE.Vector3(x, levelY(level), z), floor = home.clone();
   const root = new THREE.Group();
   root.position.copy(home);
   root.scale.setScalar(.001);   // it grows in (see grow in tick)
@@ -420,7 +420,7 @@ function makeMonster(id, x, z) {
   root.add(sticker);
   const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(floor.x, .04, floor.z);
+  ring.position.set(floor.x, floor.y + .04, floor.z);
   ring.userData.monster = id;
   scene.add(ring);
   const ar = !!AR_MONSTERS[nn];
@@ -429,7 +429,7 @@ function makeMonster(id, x, z) {
   // A monologue that calls Nur by name has a second recording to Emil, played when he is the one visiting.
   const toEmil = ar && AR_MONSTERS[nn].emil ? new Audio(`media/ar/emil/${nn}.mp3`) : null;
   if (toEmil) toEmil.preload = "none";
-  const m = { id, nn, room: roomAt(x, z), home, floor, root, sticker, ring, ar, voice, voices: { nur: voice, emil: toEmil || voice }, high: false, model: null, actor: null, loading: false, cool: false, grow: 0, phase: Math.random() * 6 };
+  const m = { id, nn, level, room: roomAt(x, z), home, floor, root, sticker, ring, ar, voice, voices: { nur: voice, emil: toEmil || voice }, high: false, model: null, actor: null, loading: false, cool: false, grow: 0, phase: Math.random() * 6 };
   // The sticker's actor starts once the picture has its real shape (the actor keeps the size it starts with).
   mat.map = texLoader.load(`kids/assets/m/${nn}/sticker.webp${ASSET_V}`, t => {
     sticker.scale.set(MONSTER_H * t.image.width / t.image.height, MONSTER_H, 1);
@@ -438,30 +438,38 @@ function makeMonster(id, x, z) {
   mat.map.colorSpace = THREE.SRGBColorSpace;
   return m;
 }
-// A random spot a monster can stand on: floor a brother can reach all round its circle, nothing low overhead or
-// around it (it stands clear, under a table at most), and not right by a brother or another monster.
+// A random spot a monster can stand on, on the floor or up on a high place: room for a brother all round its circle,
+// nothing low overhead or around it (it stands clear, under a table at most), not on a ride's circle or where a ride
+// lands, and not right by a brother or another monster.
 const CLEAR = /Window|glass|rug|carpet/i;
-function freeSpot() {
-  for (let tries = 0; tries < 600; tries++) {
-    const x = Math.random() * NX * CELL, z = Math.random() * NZ * CELL;
-    if (![[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(([a, b]) => reachable(x + a, z + b))) continue;
+const MAX_HIGH = 6;      // of the monsters out, at most this many wait up on the high places
+function freeSpot(level = null) {
+  const L = level && levels.get(level), y = levelY(level);
+  const cells = L ? [...L.g.keys()].filter(i => L.g[i]) : null;
+  const ok = (x, z) => (level ? freeOn(level, x, z) : reachable(x, z));
+  for (let tries = 0; tries < (level ? 200 : 600); tries++) {
+    let x, z;
+    if (L) { const i = cells[Math.floor(Math.random() * cells.length)]; x = L.x0 + (i % L.nx + .5) * CELL; z = L.z0 + (Math.floor(i / L.nx) + .5) * CELL; }
+    else { x = Math.random() * NX * CELL; z = Math.random() * NZ * CELL; }
+    if (![[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(([a, b]) => ok(x + a, z + b))) continue;
     if (Object.values(kids).some(k => Math.hypot(k.pos.x - x, k.pos.z - z) < 6)) continue;
     if (monsters.some(m => Math.hypot(m.floor.x - x, m.floor.z - z) < 5)) continue;
-    if (solid.some(s => s.min.y < MONSTER_H && s.max.y > .1 && !CLEAR.test(s.n) && x > s.min.x - .45 && x < s.max.x + .45 && z > s.min.z - .45 && z < s.max.z + .45)) continue;
-    if (hidden(new THREE.Vector3(x, 0, z))) continue;
+    if (RIDES.some(r => ((r.from.level ?? null) === level && Math.hypot(r.from.x - x, r.from.z - z) < 2) || ((r.to.level ?? null) === level && Math.hypot(r.to.x - x, r.to.z - z) < 2))) continue;
+    if (solid.some(s => s.min.y < y + MONSTER_H && s.max.y > y + .1 && !CLEAR.test(s.n) && !(L?.over && L.over.test(s.n)) && x > s.min.x - .45 && x < s.max.x + .45 && z > s.min.z - .45 && z < s.max.z + .45)) continue;
+    if (hidden(new THREE.Vector3(x, y, z))) continue;
     return [x, z];
   }
   return null;
 }
-function spawn(id, at) {
-  const spot = at || freeSpot();
+function spawn(id, at, level = null) {
+  const spot = at || freeSpot(level);
   if (!spot) return null;
-  const m = makeMonster(id, spot[0], spot[1]);
+  const m = makeMonster(id, spot[0], spot[1], level);
   monsters.push(m); byId.set(id, m);
   return m;
 }
 function savePresent() {
-  S.present = monsters.map(m => ({ id: m.id, x: +m.floor.x.toFixed(2), z: +m.floor.z.toFixed(2) }));
+  S.present = monsters.map(m => ({ id: m.id, x: +m.floor.x.toFixed(2), z: +m.floor.z.toFixed(2), level: m.level }));
   save();
 }
 // Brings the house back up to AT_ONCE monsters, drawn at random from those not found yet and not already out.
@@ -470,7 +478,16 @@ function fill() {
   const left = ALL_IDS.filter(id => !S.visited.includes(id) && !out.has(id));
   while (monsters.length < AT_ONCE && left.length) {
     const id = left.splice(Math.floor(Math.random() * left.length), 1)[0];
-    if (!spawn(id)) break;
+    // Now and then (while fewer than MAX_HIGH are up) a high place, picked by how much room it has to stand on.
+    const high = monsters.filter(m => m.level).length;
+    let level = null;
+    if (high < MAX_HIGH && Math.random() < .35) {
+      // Spread out: no more than two on one high place, and the big ones (the wardrobe's top) only a little likelier.
+      const room = [...levels.values()].map(L => [L.id, Math.sqrt(L.g.reduce((a, b) => a + b, 0))]).filter(([id, n]) => n > 8 && monsters.filter(m => m.level === id).length < 2);
+      let r = Math.random() * room.reduce((a, [, n]) => a + n, 0);
+      for (const [lid, n] of room) if ((r -= n) <= 0) { level = lid; break; }
+    }
+    if (!(level && spawn(id, null, level)) && !spawn(id)) break;
   }
   savePresent();
 }
@@ -515,7 +532,8 @@ function loadModel(m) {
 
 // The monsters that were out when the page was left come back to the same spots; the rest are drawn afresh.
 for (const p of S.present || []) {
-  if (ALL_IDS.includes(p.id) && !S.visited.includes(p.id) && !byId.has(p.id) && reachable(p.x, p.z)) spawn(p.id, [p.x, p.z]);
+  const level = p.level && levels.has(p.level) ? p.level : null;
+  if (ALL_IDS.includes(p.id) && !S.visited.includes(p.id) && !byId.has(p.id) && (level ? freeOn(level, p.x, p.z) : reachable(p.x, p.z))) spawn(p.id, [p.x, p.z], level);
 }
 fill();
 
@@ -528,8 +546,8 @@ function startVisit(m, kid) {
   const dir = new THREE.Vector3(m.floor.x - kid.pos.x, 0, m.floor.z - kid.pos.z);
   if (dir.length() < .4) dir.set(-Math.sin(kid.heading), 0, -Math.cos(kid.heading));
   dir.normalize();
-  const spot = kid.pos.clone().addScaledVector(dir, 1.7).setY(0);
-  m.land = reachable(spot.x, spot.z) ? spot : m.floor.clone();
+  const lv = kid.level ?? null, spot = kid.pos.clone().addScaledVector(dir, 1.7).setY(levelY(lv));
+  m.land = (lv ? freeOn(lv, spot.x, spot.z) : reachable(spot.x, spot.z)) ? spot : m.floor.clone();
   show = { m, kid, step: m.high ? "down" : "talk", t: 0, from: m.root.position.clone() };
   for (const k of Object.values(kids)) k.path = [];
   if (!m.high) beginTalk();
@@ -585,7 +603,7 @@ function runVisit(dt) {
   } else if (show.step === "leave") {
     const p = Math.min(1, show.t / .7);
     m.root.scale.setScalar(Math.max(.001, 1 - p * p));
-    m.root.position.y = Math.sin(p * Math.PI) * .8;
+    m.root.position.y = m.home.y + Math.sin(p * Math.PI) * .8;
     m.ring.visible = false;
     if (p >= 1) {
       show = null;
@@ -720,6 +738,7 @@ function tap(clientX, clientY) {
 // Sending a brother somewhere, maybe on another level: he walks to the next ride on the way, it carries him, and so
 // on until he is on the right level; then he walks to the spot (and visits the monster there, if there is one).
 function goTo(k, level, x, z, visit) {
+  if (pendingVisit?.kid === k) pendingVisit = null;
   k.goal = { level: level ?? null, x, z, visit };
   route(k);
 }
@@ -867,7 +886,7 @@ function tick(dt, now) {
       const k = players.find(k => (mode === "two" || k === hero) && !k.ride && (k.level ?? null) === (m.level ?? null) && Math.hypot(k.pos.x - m.floor.x, k.pos.z - m.floor.z) < MEET);
       if (k) { pendingVisit = null; startVisit(m, k); break; }
     }
-    if (pendingVisit && !pendingVisit.kid.path.length && !show) {
+    if (pendingVisit && !pendingVisit.kid.path.length && !show && (pendingVisit.kid.level ?? null) === (pendingVisit.m.level ?? null)) {
       const { m, kid } = pendingVisit; pendingVisit = null;
       if (S.visited.includes(m.id)) greet(m); else { m.cool = false; startVisit(m, kid); }
     }
@@ -1046,7 +1065,7 @@ window.__visit = {
     const seen = new Uint8Array(NX * NZ), s0 = nearestFree(...cellOf(START.nur[0], START.nur[1])), q = [s0[0] + s0[1] * NX];
     seen[q[0]] = 1;
     while (q.length) { const i = q.pop(), x = i % NX, z = (i - x) / NX; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, j = nx + nz * NX; if (nx >= 0 && nz >= 0 && nx < NX && nz < NZ && walk[j] && !seen[j]) { seen[j] = 1; q.push(j); } } }
-    return monsters.filter(m => { const [x, z] = cellOf(m.floor.x, m.floor.z); return !seen[x + z * NX]; }).map(m => m.nn);
+    return monsters.filter(m => { if (m.level) return !freeOn(m.level, m.floor.x, m.floor.z); const [x, z] = cellOf(m.floor.x, m.floor.z); return !seen[x + z * NX]; }).map(m => m.nn);
   },
   kids, monsters, get mode() { return mode; }, get show() { return show; }, setMode, startVisit, findPath, camera, solid, reachable, free, levels, freeOn, pathOn, nextRide, goTo, RIDES,
   step(seconds) { for (let i = 0; i < seconds * 30; i++) { simTime += 1 / 30; tick(1 / 30, clock.elapsedTime + simTime); } },
