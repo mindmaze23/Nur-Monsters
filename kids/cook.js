@@ -3,10 +3,13 @@
    swirl) leads it step by step in his own voice. Ingredients are dragged from the shelves into the bowl, the bowl is
    stirred in circles, the batter poured into the pan, the pancake flicked over. A wrong ingredient bounces back and
    Rivoni corrects it kindly; nothing is ever lost. At the end the dish is decorated, Rivoni tastes it and dances, and a
-   recipe card is printed (cook-card.html) to cook it for real with a grown-up. Recipes: kids/cook-data.js. */
+   recipe card is printed (cook-card.html) to cook it for real with a grown-up. Recipes: kids/cook-data.js.
+   The other recipes add a knife on the board, a rolling pin, balls of dough tapped onto the tray, the oven (drawn in
+   the kitchen picture) and the blender, which runs while it is held down. */
 const $ = s => document.querySelector(s);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PARAMS = new URLSearchParams(location.search);
 const QUIET = PARAMS.has("mute");
 const img = k => `kids/assets/cook/${k}.webp?v=1`;
@@ -40,7 +43,7 @@ function stopVoice() {
 }
 let actx = null, sizzle = null;
 // The pan sizzles while something cooks: soft filtered noise, made here.
-function setSizzle(on) {
+function setSizzle(on, freq = 3200, vol = .05) {
   if (muted && on) return;
   if (on && !sizzle) {
     try {
@@ -48,8 +51,8 @@ function setSizzle(on) {
       const buf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .02 ? 1 : .35);
       const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
-      const f = actx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 3200; f.Q.value = .7;
-      const g = actx.createGain(); g.gain.value = .05;
+      const f = actx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = .7;
+      const g = actx.createGain(); g.gain.value = vol;
       src.connect(f).connect(g).connect(actx.destination); src.start();
       sizzle = { src, g };
     } catch { /* no audio */ }
@@ -146,12 +149,76 @@ function fillBowl(colour) {
   b.className = "blob"; b.style.cssText = `left:${x}%;top:${y}%;background:${colour}`;
   inside.querySelector(".swirl").append(b);
 }
-function emptyBowl() { const inside = tools.bowl.querySelector(".inside"); inside.classList.remove("on"); inside.querySelector(".swirl").replaceChildren(); inside.querySelector(".batter").style.opacity = 0; }
+function emptyBowl() {
+  const inside = tools.bowl.querySelector(".inside");
+  inside.classList.remove("on"); inside.querySelector(".swirl").replaceChildren(); inside.querySelector(".batter").style.opacity = 0;
+  inside.querySelectorAll(".speck").forEach(d => d.remove());
+}
+// Little dots on top of what is in the bowl: chocolate chips, a drizzle of honey.
+function speckle(colour) {
+  const inside = tools.bowl.querySelector(".inside");
+  inside.classList.add("on");
+  for (let i = 0; i < 9; i++) {
+    const d = document.createElement("i");
+    d.className = "speck"; d.style.cssText = `left:${16 + Math.random() * 68}%;top:${22 + Math.random() * 56}%;background:${colour}`;
+    inside.append(d);
+  }
+}
+// Cut fruit lands in the bowl as a picture of its pieces.
+function addPiece(k) {
+  const inside = tools.bowl.querySelector(".inside");
+  inside.classList.add("on");
+  const n = inside.querySelectorAll(".piece").length, [x, y] = BLOBS[n % BLOBS.length];
+  const p = document.createElement("img");
+  p.className = "piece"; p.src = img(k); p.alt = ""; p.style.cssText = `left:${x}%;top:${y}%`;
+  inside.querySelector(".swirl").append(p);
+}
+// The blender fills in layers, one for each thing put in.
+function addBand(colour) {
+  const jar = tools.blender.querySelector(".inside");
+  jar.classList.add("on");
+  const b = document.createElement("i");
+  b.style.background = colour;
+  jar.querySelector(".bands").prepend(b);
+}
+function emptyJar() { const jar = tools.blender.querySelector(".inside"); jar.classList.remove("on"); jar.querySelector(".bands").replaceChildren(); jar.querySelector(".batter").style.opacity = 0; }
+// What lies on the tray: the dough (small until it is rolled), and what is spread on it.
+function trayFood(k, grow = 1) {
+  const food = tools.tray.querySelector(".food");
+  food.hidden = false; food.querySelector("img").src = img(k); food.style.setProperty("--grow", grow);
+}
+const OLIVES = [[34, 30], [62, 26], [48, 50], [28, 58], [70, 56], [44, 74], [64, 76], [50, 22]];
+function addLayer(name) {
+  const layers = tools.tray.querySelector(".layers");
+  if (name === "olives") for (const [x, y] of OLIVES) layers.insertAdjacentHTML("beforeend", `<i class="olive" style="left:${x}%;top:${y}%"></i>`);
+  else layers.insertAdjacentHTML("beforeend", `<i class="l-${name}"></i>`);
+}
+// The place a thing ends up when it is the finished dish: the plate, or the glass.
+function becomeDish(to) {
+  const pic = to.querySelector(".pic");
+  pic.src = img(recipe.dish); size(to, recipe.dishH || 16); to.dataset.dish = "1";
+  pic.animate([{ scale: .4 }, { scale: 1.15, offset: .6 }, { scale: 1 }], { duration: 500, easing: "ease-out" });
+  sfx("pop", .6);
+}
+const dishTool = () => Object.values(tools).find(t => t.dataset.dish) || tools.plate;
+let oven = null;
 function setupTools(r) {
   for (const k of r.tools) {
-    const el = tools[k] = makeThing(k, TOOLS[k]);
+    const el = tools[k] = makeThing(k, { ...TOOLS[k], ...r.at?.[k] });
     if (k === "bowl") el.insertAdjacentHTML("beforeend", `<div class="inside"><div class="swirl"></div><div class="batter"></div></div>`);
     if (k === "pan") el.insertAdjacentHTML("beforeend", `<div class="food" hidden><img alt=""></div><div class="bubbles layer"></div>`);
+    if (k === "tray") el.insertAdjacentHTML("beforeend", `<div class="food tray-food" hidden><img alt=""><div class="layers"></div></div><div class="balls layer"></div>`);
+    if (k === "blender") el.insertAdjacentHTML("beforeend", `<div class="inside jar"><div class="bands"></div><div class="batter"></div></div>`);
+  }
+  oven = null;
+  if (r.steps.some(s => s.do === "oven")) {
+    oven = document.createElement("div");
+    oven.className = "oven-spot";
+    oven.style.cssText = `left:${OVEN.x}%;top:${OVEN.y}%;width:${OVEN.w}%;height:${OVEN.h}%`;
+    oven.innerHTML = `<div class="pic"></div><div class="fire"></div>
+      <svg class="timer" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fff6e3" stroke="#6b4a2e" stroke-width="3"/>
+      <circle class="arc" cx="20" cy="20" r="12" fill="none" stroke="#ff7eb6" stroke-width="8" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 20 20)"/></svg>`;
+    items.append(oven);
   }
 }
 
@@ -184,9 +251,10 @@ async function runStep() {
   if (stepNo >= recipe.steps.length) return decorate();
   const step = recipe.steps[stepNo];
   current = { step };
-  const k = step.item || step.from || step.at;
+  const k = step.icon || step.item || step.from || step.at;
   bubble(k);
-  ({ add: stepAdd, stir: stepStir, pour: stepMove, move: stepMove, wait: stepWait, flip: stepFlip })[step.do](step);
+  ({ add: stepAdd, stir: stepStir, pour: stepMove, move: stepMove, wait: stepWait, flip: stepFlip, cut: stepCut, roll: stepRoll,
+    drop: stepDrop, oven: stepOven, bake: stepBake, blend: stepBlend })[step.do](step);
   say(step.say);
 }
 async function stepDone(cx, cy) {
@@ -213,29 +281,238 @@ async function oops(right) {
 function stepAdd(step) {
   const target = tools[step.to];
   let left = step.count || 1, n = 0;
-  const shelf = [...items.querySelectorAll(".thing")].filter(el => !tools[el.dataset.k] && !el.classList.contains("gone"));
+  const shelf = [...items.querySelectorAll(".thing")].filter(el => !Object.values(tools).includes(el) && !el.classList.contains("gone") && !el.classList.contains("onboard") && !el.classList.contains("above"));
   const right = () => shelf.find(el => el.dataset.k === step.item && !el.classList.contains("gone"));
   for (const el of shelf) {
     draggable(el, (cx, cy) => {
       if (!over(target, cx, cy)) return false;
       if (el.dataset.k !== step.item) { el.classList.add("bounce"); setTimeout(() => el.classList.remove("bounce"), 500); oops(right()); return false; }
-      el.classList.remove("twinkle"); el.classList.add("gone"); undrag(el);
-      put(el, +target.dataset.x, +target.dataset.y - 8);
-      fillBowl(step.blob); sfx(step.sfx || "pop", .55);
+      undrag(el); land(step, target, el);
       left--; n++;
       if (left > 0) { say(COMMON.count[n - 1]); sparkles(...centre(target), 8); idle(() => right()?.classList.add("twinkle")); }
       else { if (step.count) say(COMMON.count[n - 1]).then(() => stepDone(...centre(target))); else stepDone(...centre(target)); }
       return true;
     });
   }
-  current.cheat = () => { const el = right(); if (el) { const [cx, cy] = centre(target); el.onpointerdown = null; el.classList.add("gone"); fillBowl(step.blob); left--; n++; if (left <= 0) stepDone(cx, cy); } };
+  current.cheat = () => { const el = right(); if (el) { const [cx, cy] = centre(target); undrag(el); land(step, target, el); left--; n++; if (left <= 0) stepDone(cx, cy); } };
   idle(() => { right()?.classList.add("twinkle"); target.classList.add("target"); });
+}
+
+// What happens to an ingredient where it lands: on the board it waits to be cut; elsewhere it goes in.
+function land(step, target, el) {
+  if (step.to === "board") {
+    put(el, +target.dataset.x, +target.dataset.y - +target.dataset.h * .2);
+    el.classList.add("onboard"); target.holding = el;
+  } else {
+    el.classList.add("gone"); put(el, +target.dataset.x, +target.dataset.y - 8);
+    if (step.to === "bowl") step.specks ? speckle(step.specks) : fillBowl(step.blob);
+    else if (step.to === "blender") addBand(step.blob);
+    else if (step.to === "tray") { if (step.food) trayFood(step.food, .55); if (step.layer) addLayer(step.layer); }
+  }
+  sfx(step.sfx || "pop", .55);
+}
+
+// A tool that is worked back and forth across a place (the knife on the board, the rolling pin on the tray): counts
+// how far the finger has travelled, in widths of the place, and calls onMove(travel, x%) as it goes.
+function backAndForth(place, els, onMove) {
+  let dir = 0;
+  const down = e => {
+    if (busy) return;
+    e.preventDefault();
+    const el = e.currentTarget; el.setPointerCapture(e.pointerId);
+    place.querySelector(".hint")?.remove();
+    const r = place.querySelector(".pic").getBoundingClientRect();
+    let lastX = e.clientX;
+    const move = ev => {
+      const dx = ev.clientX - lastX; lastX = ev.clientX;
+      if (!dx) return;
+      const d = Math.sign(dx);
+      if (d !== dir) { if (dir) sfx("click", .3); dir = d; }
+      onMove(Math.abs(dx) / r.width, clamp((ev.clientX - r.left) / r.width * 100, 12, 88));
+      idle();
+    };
+    const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  };
+  for (const el of els) el.onpointerdown = down;
+}
+const SIDE_HINT = `<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M14 20h72M28 8 12 20l16 12M72 8l16 12-16 12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function addHint(el, cls, css, html = "") {
+  const h = document.createElement("div");
+  h.className = "hint " + cls; h.style.cssText = css; h.innerHTML = html;
+  el.append(h);
+  return h;
+}
+
+// Cut: the knife goes back and forth over the fruit on the board; it falls into pieces, and the pieces hop into the bowl.
+function stepCut(step) {
+  const board = tools[step.at], fruit = board.holding, into = tools[step.into];
+  // The knife floats above the fruit, in a see-through copy of the board's box.
+  const above = document.createElement("div");
+  above.className = "thing above"; above.style.cssText = board.style.cssText;
+  const knife = document.createElement("img");
+  knife.className = "knife"; knife.src = img("knife"); knife.alt = ""; knife.style.left = "50%";
+  above.append(knife); items.append(above);
+  addHint(board, "side", "left:15%;top:-55%;width:70%;height:40%", SIDE_HINT);
+  board.classList.add("target");
+  let travel = 0, half = false, finished = false;
+  const need = 2.5;
+  const slice = () => { half = true; fruit.querySelector(".pic").src = img(step.slices); size(fruit, +fruit.dataset.h * 1.1); sfx("pop", .4); };
+  const finish = () => {
+    if (finished) return;
+    finished = true; clearTimeout(idleTimer);
+    above.remove(); board.querySelector(".hint")?.remove(); board.classList.remove("target");
+    board.onpointerdown = null; fruit.onpointerdown = null; board.holding = null;
+    if (!half) slice();
+    busy = true;
+    fruit.classList.add("home"); put(fruit, +into.dataset.x, +into.dataset.y - +into.dataset.h * .75);
+    setTimeout(() => { fruit.classList.add("gone"); addPiece(step.slices); sfx("pop", .5); busy = false; stepDone(...centre(into)); }, 420);
+  };
+  backAndForth(board, [board, fruit], (d, x) => {
+    if (finished) return;
+    travel += d; knife.style.left = x + "%";
+    if (!half && travel > need / 2) slice();
+    if (travel >= need) finish();
+  });
+  current.cheat = finish;
+  idle(() => board.classList.add("target"));
+}
+
+// Roll: the rolling pin goes back and forth over the dough until it is a big flat round.
+function stepRoll(step) {
+  const tray = tools[step.at], food = tray.querySelector(".food");
+  const pin = document.createElement("img");
+  pin.className = "pin"; pin.src = img("pin"); pin.alt = ""; pin.style.left = "50%";
+  tray.append(pin);
+  addHint(tray, "side", "left:20%;top:-40%;width:60%;height:32%", SIDE_HINT);
+  tray.classList.add("target");
+  let travel = 0, finished = false;
+  const need = 3;
+  const progress = () => {
+    const p = Math.min(1, travel / need);
+    food.style.setProperty("--grow", .55 + .45 * p);
+    if (p >= .5 && !food.dataset.base) { food.dataset.base = "1"; food.querySelector("img").src = img(step.base); }
+    if (p >= 1 && !finished) {
+      finished = true; pin.remove(); tray.querySelector(".hint")?.remove(); tray.classList.remove("target"); tray.onpointerdown = null;
+      stepDone(...centre(tray));
+    }
+  };
+  backAndForth(tray, [tray], (d, x) => { travel += d; pin.style.left = x + "%"; progress(); });
+  current.cheat = () => { travel = need; progress(); };
+  idle(() => tray.classList.add("target"));
+}
+
+// Drop: each tap on the tray puts a ball of dough there, from the bowl.
+const SLOTS = [[28, 50], [50, 44], [72, 52], [40, 66], [62, 66]];
+function stepDrop(step) {
+  const tray = tools[step.at], from = tools[step.from], balls = tray.querySelector(".balls");
+  tray.classList.add("target");
+  addHint(tray, "tap", "left:38%;top:20%;width:24%;aspect-ratio:1");
+  let n = 0;
+  const add = (x, y) => {
+    // Not on top of a ball already there: then the nearest free place.
+    const near = ([a, b]) => [...balls.children].some(o => Math.hypot(+o.dataset.x - a, (+o.dataset.y - b) * .55) < 14);
+    if (near([x, y])) [x, y] = SLOTS.find(s => !near(s)) || [x, y];
+    const b = document.createElement("img");
+    b.className = "ball"; b.src = img(step.ball); b.alt = ""; b.dataset.x = x; b.dataset.y = y;
+    b.style.cssText = `left:${x}%;top:${y}%`;
+    balls.append(b);
+    b.animate([{ scale: .3 }, { scale: 1.2, offset: .6 }, { scale: 1 }], { duration: 300 });
+    sfx("pop", .5); n++;
+    const batter = from.querySelector(".batter"); if (batter) batter.style.opacity = 1 - n / step.count * .6;
+    if (n < step.count) { say(COMMON.count[n - 1]); idle(); }
+    else {
+      tray.onpointerdown = null; tray.querySelector(".hint")?.remove(); tray.classList.remove("target"); clearTimeout(idleTimer);
+      busy = true;
+      say(COMMON.count[n - 1]).then(() => { busy = false; stepDone(...centre(tray)); });
+    }
+  };
+  tray.onpointerdown = e => {
+    if (busy || n >= step.count) return;
+    e.preventDefault(); tray.querySelector(".hint")?.remove();
+    const r = tray.querySelector(".pic").getBoundingClientRect();
+    add(clamp((e.clientX - r.left) / r.width * 100, 20, 80), clamp((e.clientY - r.top) / r.height * 100, 34, 68));
+  };
+  current.cheat = () => { if (n < step.count && !busy) { const [x, y] = SLOTS.find((s, i) => i >= n) || SLOTS[0]; add(x, y); } };
+  idle(() => tray.classList.add("target"));
+}
+
+// Into the oven: carry the tray to the oven drawn under the worktop.
+function stepOven(step) {
+  const tray = tools[step.from];
+  tray.classList.add("twinkle"); oven.classList.add("target");
+  const done = () => {
+    if (busy) return;
+    busy = true; clearTimeout(idleTimer); undrag(tray); tray.classList.remove("twinkle"); oven.classList.remove("target");
+    tray.classList.add("home"); put(tray, OVEN.x, OVEN.y - 6);
+    sfx("door", .5);
+    setTimeout(() => { tray.classList.remove("home"); tray.classList.add("gone"); busy = false; stepDone(...centre(oven)); }, 380);
+  };
+  draggable(tray, (cx, cy) => { if (over(oven, cx, cy, .25)) { done(); return true; } return false; });
+  current.cheat = done;
+  idle(() => { tray.classList.add("twinkle"); oven.classList.add("target"); });
+}
+
+// Bake: the oven glows and hums, the clock on it fills up, and the tray comes out baked.
+async function stepBake(step) {
+  const tray = tools[step.at];
+  busy = true;
+  oven.classList.add("on"); setSizzle(true, 420, .06);
+  oven.querySelector(".arc").animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: step.ms, fill: "forwards" });
+  await wait(step.ms);
+  oven.classList.remove("on"); setSizzle(false);
+  sfx("door", .5);
+  tray.querySelectorAll(".ball").forEach(b => b.classList.add("baked"));
+  if (step.swap) {
+    const food = tray.querySelector(".food");
+    food.querySelector(".layers").replaceChildren(); food.querySelector("img").src = img(step.swap); food.style.setProperty("--grow", 1);
+  }
+  tray.classList.remove("gone"); goHome(tray);
+  busy = false;
+  stepDone(...centre(tray));
+}
+
+// Blend: hold the blender down and it whirrs; the layers turn into one smooth shake.
+function stepBlend(step) {
+  const bl = tools[step.at], jar = bl.querySelector(".inside"), batter = jar.querySelector(".batter");
+  batter.style.background = step.color;
+  addHint(bl, "tap", "left:30%;top:58%;width:40%;aspect-ratio:1");
+  bl.classList.add("target");
+  let held = 0, t0 = 0, timer = 0, finished = false;
+  const stop = () => { clearInterval(timer); bl.classList.remove("whirl"); setSizzle(false); };
+  const finish = () => {
+    if (finished) return;
+    finished = true; stop(); batter.style.opacity = 1; jar.querySelector(".bands").replaceChildren();
+    bl.querySelector(".hint")?.remove(); bl.classList.remove("target"); bl.onpointerdown = null;
+    stepDone(...centre(bl));
+  };
+  bl.onpointerdown = e => {
+    if (busy || finished) return;
+    e.preventDefault(); bl.querySelector(".hint")?.remove(); bl.setPointerCapture(e.pointerId);
+    bl.classList.add("whirl"); setSizzle(true, 520, .08);
+    t0 = performance.now();
+    timer = setInterval(() => {
+      const now = performance.now(); held += now - t0; t0 = now;
+      batter.style.opacity = Math.min(1, held / step.ms);
+      if (held >= step.ms) finish();
+    }, 50);
+    const up = () => {
+      bl.removeEventListener("pointerup", up); bl.removeEventListener("pointercancel", up);
+      if (finished) return;
+      stop();
+      if (held > step.ms * .25) say(COMMON.almost);
+      idle();
+    };
+    bl.addEventListener("pointerup", up); bl.addEventListener("pointercancel", up);
+  };
+  current.cheat = finish;
+  idle(() => bl.classList.add("target"));
 }
 
 // Stir: round and round on the bowl. The blobs turn with the finger and melt into batter.
 function stepStir(step) {
   const bowl = tools.bowl, swirl = bowl.querySelector(".swirl"), batter = bowl.querySelector(".batter");
-  batter.style.background = step.batter;
+  batter.style.background = step.batter || "transparent";
   const whisk = document.createElement("img");
   whisk.className = "whisk"; whisk.src = img("whisk"); whisk.alt = "";
   whisk.style.cssText = "left:50%;top:24%";
@@ -285,23 +562,27 @@ function stepMove(step) {
     if (busy) return;
     busy = true; undrag(from); from.classList.remove("twinkle"); to.classList.remove("target");
     if (step.do === "pour") {
-      const pic = from.querySelector(".pic");
-      put(from, +to.dataset.x - 4, +to.dataset.y - 9);
+      const pic = from.querySelector(".pic"), jar = from === tools.blender;
+      // The blender tips its spout over the glass from the right; the bowl tips over the pan.
+      put(from, +to.dataset.x + (jar ? 9 : -4), +to.dataset.y - (jar ? 12 : 9));
       pic.animate([{ rotate: "0deg" }, { rotate: "-55deg", offset: .4 }, { rotate: "-55deg", offset: .75 }, { rotate: "0deg" }], { duration: 1300, easing: "ease-in-out" });
       sfx("splash", .5);
       setTimeout(() => {
-        emptyBowl(); goHome(from);
-        const food = to.querySelector(".food");
-        food.hidden = false; food.className = "food raw"; food.querySelector("img").src = img(step.food);
+        jar ? emptyJar() : emptyBowl(); goHome(from);
+        if (step.serve) becomeDish(to);
+        else {
+          const food = to.querySelector(".food");
+          food.hidden = false; food.className = "food raw"; food.querySelector("img").src = img(step.food);
+        }
         stepDone(...centre(to));
       }, 1300);
     } else {
-      const food = from.querySelector(".food"); food.hidden = true;
+      // Everything on (or in) the thing carried goes onto the plate, which becomes the dish.
+      const food = from.querySelector(".food"); if (food) food.hidden = true;
+      from.querySelector(".balls")?.replaceChildren();
+      if (from === tools.bowl) emptyBowl();
       goHome(from);
-      const pic = to.querySelector(".pic");
-      pic.src = img(recipe.dish); size(to, 16); to.dataset.dish = "1";
-      pic.animate([{ scale: .4 }, { scale: 1.15, offset: .6 }, { scale: 1 }], { duration: 500, easing: "ease-out" });
-      sfx("pop", .6);
+      becomeDish(to);
       stepDone(...centre(to));
     }
   };
@@ -364,12 +645,12 @@ function stepFlip(step) {
 let deco = [];
 function decorate() {
   current = null; bubble(null);
-  const dish = tools.plate;
+  const dish = dishTool();
   deco = [];
   // The dish comes forward, big, to the middle of the worktop; the bowl and the pan step aside.
   for (const k in tools) if (tools[k] !== dish) tools[k].classList.add("gone");
   dish.classList.add("home"); dish.style.transition = "left .5s, top .5s, height .5s, width .5s";
-  put(dish, 50, 82); size(dish, 40);
+  put(dish, 50, 82); size(dish, recipe.decoH || 40);
   setTimeout(() => { dish.classList.remove("home"); dish.style.transition = ""; }, 600);
   const pal = $("#palette");
   pal.innerHTML = DECORATIONS.map(k => `<button data-k="${k}" aria-label="קישוט"><img src="${img(k)}" alt=""></button>`).join("");
@@ -410,7 +691,7 @@ $("#decorDone").addEventListener("click", taste);
 async function taste() {
   if ($("#decor").hidden) return;
   $("#decor").hidden = true;
-  const dish = tools.plate; dish.classList.remove("target");
+  const dish = dishTool(); dish.classList.remove("target");
   S.made[recipe.id] = true; S.deco[recipe.id] = deco; save();
   stepNo = recipe.steps.length + 1; showDots();
   $("#rivoni").classList.add("dance");
@@ -452,7 +733,7 @@ $("#bookBtn").addEventListener("click", () => { stopVoice(); setSizzle(false); s
 
 /* ---------------- the cookbook ---------------- */
 function openMenu() {
-  clearTimeout(idleTimer); current = null; recipe = null; busy = false;
+  clearTimeout(idleTimer); current = null; recipe = null; busy = false; setSizzle(false);
   items.replaceChildren(); bubble(null);
   $("#done").hidden = true; $("#decor").hidden = true; $("#bookBtn").hidden = true; $("#dots").hidden = true;
   $("#rivoni").classList.remove("dance");

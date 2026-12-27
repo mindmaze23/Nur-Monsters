@@ -47,11 +47,57 @@ button { font: inherit; cursor: pointer; }
 .steam i { position: absolute; bottom: 0; width: 22%; height: 60%; border-radius: 50%; background: #fff8; filter: blur(6px); animation: steam 2s ease-out infinite; }
 @keyframes steam { from { translate: 0 0; opacity: .8; scale: .6; } to { translate: 0 -80%; opacity: 0; scale: 1.3; } }
 
+/* Fruit pieces in the bowl, dots of chocolate or honey on top. */
+.swirl .piece { position: absolute; width: 50%; translate: -50% -50%; }
+.inside .speck { position: absolute; z-index: 2; width: 7%; height: 13%; border-radius: 40%; translate: -50% -50%; }
+/* The blender's jar: a layer for each thing put in, which blending turns into one colour. */
+.thing[data-k="blender"] .inside.jar { left: 24%; top: 21%; width: 50%; height: 44%; border-radius: 4% 4% 16% 16%; clip-path: polygon(0 0, 100% 0, 90% 100%, 10% 100%); }
+.jar .bands { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.jar .bands i { flex: none; height: 21%; opacity: .92; }
+.jar .batter { border-radius: inherit; }
+.thing.whirl { animation: whirl .09s linear infinite; }
+@keyframes whirl { 25% { rotate: -1.6deg; } 75% { rotate: 1.6deg; } }
+/* The tray: the dough (round and small until it is rolled), what is spread on it, balls of cookie dough. */
+.thing[data-k="tray"] .food { left: 8%; top: 6%; width: 84%; height: 80%; }
+.tray-food img { object-fit: contain; scale: var(--grow, 1); transition: scale .25s, filter .6s; }
+.tray-food .layers { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 1; translate: -50% 0; scale: var(--grow, 1); }
+.layers i { position: absolute; border-radius: 50%; animation: pop-in .3s cubic-bezier(.2, 1.6, .4, 1) both; }
+.layers .l-sauce { inset: 13%; background: radial-gradient(circle, #d9472f 62%, #c33a22); opacity: .93; }
+.layers .l-cheese { inset: 16%; background:
+  radial-gradient(circle at 30% 34%, #ffe07a 0 15%, #0000 16%), radial-gradient(circle at 64% 28%, #ffd54f 0 14%, #0000 15%),
+  radial-gradient(circle at 50% 54%, #ffe07a 0 18%, #0000 19%), radial-gradient(circle at 27% 68%, #ffd54f 0 15%, #0000 16%),
+  radial-gradient(circle at 72% 64%, #ffe07a 0 16%, #0000 17%), radial-gradient(circle at 48% 84%, #ffd54f 0 12%, #0000 13%),
+  radial-gradient(circle at 50% 16%, #ffe07a 0 11%, #0000 12%), radial-gradient(circle at 82% 44%, #ffd54f 0 9%, #0000 10%),
+  radial-gradient(circle at 16% 48%, #ffe07a 0 9%, #0000 10%); }
+.layers .olive { width: 10%; height: 10%; translate: -50% -50%; background: radial-gradient(circle, #7a6a44 0 24%, #1e1b12 27% 68%, #0000 71%); }
+.balls .ball { position: absolute; width: 24%; translate: -50% -50%; transition: filter 1s, scale 1s; }
+.balls .ball.baked { filter: sepia(.35) saturate(1.6) brightness(.9); scale: 1.15 .85; }
+/* The knife on the board and the rolling pin on the tray follow the finger. */
+.thing.onboard { z-index: 3; }
+.thing.above { z-index: 4; pointer-events: none; }
+.knife { position: absolute; top: -24%; width: 64%; translate: -50% 0; rotate: -16deg; pointer-events: none; filter: drop-shadow(0 3px 2px #0004); }
+.pin { position: absolute; top: 46%; width: 72%; translate: -50% -50%; pointer-events: none; filter: drop-shadow(0 4px 3px #0004); }
+/* The oven drawn in the kitchen: it glows when the tray should go in, then burns and counts down. */
+.oven-spot { position: absolute; translate: -50% -100%; pointer-events: none; }
+.oven-spot .pic { position: absolute; inset: 0; border-radius: 10%; }
+.oven-spot.target .pic { animation: oven-glow 1.2s ease-in-out infinite; }
+@keyframes oven-glow { 50% { box-shadow: 0 0 0 5px #ffd36b, 0 0 30px 8px #ffd36b; } }
+.oven-spot .fire { position: absolute; left: 13%; top: 24%; width: 75%; height: 64%; border-radius: 10%; mix-blend-mode: screen; opacity: 0; transition: opacity .6s;
+  background: radial-gradient(ellipse at 50% 75%, #ffd36bee, #ff8a2aaa 50%, #ff5a1a00 82%); }
+.oven-spot.on .fire { opacity: 1; animation: flicker .45s ease-in-out infinite alternate; }
+@keyframes flicker { to { filter: brightness(1.25); } }
+.oven-spot .timer { position: absolute; left: 50%; bottom: 104%; width: 46%; translate: -50% 0; opacity: 0; transition: opacity .3s; filter: drop-shadow(0 3px 0 #6b4a2e); }
+.oven-spot.on .timer { opacity: 1; }
+
 /* Hints drawn on the worktop: a circle to stir round, an arrow to flick up. */
 .hint { position: absolute; pointer-events: none; color: #fff; filter: drop-shadow(0 2px 3px #0006); }
 .hint.round { animation: spin 1.6s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 .hint.up { animation: up 1.1s ease-in-out infinite; }
+.hint.side { animation: side 1.2s ease-in-out infinite; }
+@keyframes side { 50% { translate: 14% 0; } }
+.hint.tap { border: 5px solid #fff; border-radius: 50%; animation: tap 1.1s ease-out infinite; }
+@keyframes tap { from { scale: .45; opacity: 1; } to { scale: 1.3; opacity: 0; } }
 @keyframes up { 0% { translate: 0 30%; opacity: 0; } 30% { opacity: 1; } 100% { translate: 0 -40%; opacity: 0; } }
 
 .rivoni { position: absolute; left: 90.5%; top: 74%; height: 31%; translate: -50% -100%; transform-origin: 50% 100%; animation: bob 2.4s ease-in-out infinite; pointer-events: none; }

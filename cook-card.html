@@ -16,8 +16,8 @@
   header img { height: 32mm; }
   h1 { margin: 0; font-size: 15mm; line-height: 1.1; }
   .serves { margin: 1mm 0 0; font-size: 6mm; color: #8a6a4a; }
-  .dish { position: relative; width: 88mm; margin: 4mm auto 2mm; }
-  .dish > img { display: block; width: 100%; }
+  .dish { position: relative; width: fit-content; margin: 4mm auto 2mm; }
+  .dish > img { display: block; height: 58mm; width: auto; }
   .dish .top { position: absolute; width: 20%; translate: -50% -50%; }
   h2 { margin: 3mm 0 2mm; font-size: 8mm; border-bottom: 1mm dashed #f3c98b; padding-bottom: 1mm; }
   .need { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 8mm; margin: 0; padding: 0; list-style: none; font-size: 6.2mm; }
@@ -44,7 +44,7 @@
   <ol class="how" id="how"></ol>
   <footer><span>מכינים יחד עם מבוגר: הוא אחראי על האש והתנור.</span><b>בתיאבון!</b></footer>
 </div>
-<script src="kids/cook-data.js?v=1"></script>
+<script src="kids/cook-data.js?v=2"></script>
 <script>
   const params = new URLSearchParams(location.search);
   const r = RECIPES.find(x => x.id === params.get("r")) || RECIPES[0];
