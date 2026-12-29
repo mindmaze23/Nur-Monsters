@@ -37,6 +37,7 @@ function say(name) {
   });
 }
 function stopVoice() {
+  Narrator.stop();
   if (voice) { voice.pause(); voice = null; }
   $("#rivoni").classList.remove("talk");
   if (voiceDone) { voiceDone(); voiceDone = null; }
@@ -714,7 +715,8 @@ function showDone() {
   f.src = `cook-card.html?r=${recipe.id}&preview=1`;
   $("#done").hidden = false;
   requestAnimationFrame(() => { f.style.transform = `scale(${f.parentElement.clientWidth / 794})`; });
-  say(COMMON.card).then(() => { if (!$("#done").hidden) say(COMMON.printAsk); });
+  // The narrator says what was made, then Rivoni offers the recipe card.
+  (muted ? Promise.resolve() : Narrator.say(`cook-${recipe.id}`)).then(() => $("#done").hidden ? null : say(COMMON.card)).then(() => { if (!$("#done").hidden) say(COMMON.printAsk); });
 }
 // The card is printed from its own small page in a hidden frame (as the book prints its coloring pages): the printer
 // drops jobs sent from a busy page.

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kids/hide.css?v=1">
+<link rel="stylesheet" href="kids/hide.css?v=2">
 </head>
 <body>
   <main id="stage">
@@ -36,8 +36,13 @@
       <div class="card">
         <h1>מחבואים בחצר</h1>
         <p class="sub">המפלצות מתחבאות בחצר. מי שמציצה, לוחצים עליה!</p>
-        <div class="kids"><img src="kids/assets/avatars/nur_stand.webp" alt=""><img src="kids/assets/avatars/emil_stand.webp" alt=""></div>
-        <button class="big-btn" id="goBtn">מתחילים!</button>
+        <p class="who">מי משחק?</p>
+        <div class="pick-row">
+          <button class="hero" data-kid="nur"><img src="kids/assets/avatars/nur_stand.webp" alt=""><span>נור</span></button>
+          <button class="hero" data-kid="emil"><img src="kids/assets/avatars/emil_stand.webp" alt=""><span>אמיל</span></button>
+        </div>
+        <div class="table" aria-label="טבלת שיאים"></div>
+        <p id="oldBest" class="old" hidden></p>
       </div>
     </div>
 
@@ -46,8 +51,10 @@
         <div id="stars" class="stars" aria-hidden="true"></div>
         <h1 id="doneTitle"></h1>
         <p id="doneSub" class="sub"></p>
+        <div class="table" aria-label="טבלת שיאים"></div>
         <div class="done-row">
           <button class="big-btn" id="againBtn">עוד סיבוב</button>
+          <button class="big-btn ghost" id="switchBtn">החלפת שחקן</button>
           <a class="big-btn ghost" href="index.html">לבית</a>
         </div>
       </div>
@@ -55,6 +62,7 @@
   </main>
 
   <script src="kids/data.js?v=2"></script>
-  <script src="kids/hide.js?v=1"></script>
+  <script src="kids/narrator.js?v=1"></script>
+  <script src="kids/hide.js?v=2"></script>
 </body>
 </html>

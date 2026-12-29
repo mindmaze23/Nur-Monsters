@@ -912,7 +912,9 @@ async function whoAnswer(m, b) {
   if (who.score >= 5) {
     Sound.sfx("fanfare");
     confetti(90);
-    await wait(2600);
+    await wait(1200);
+    if (current === "whois") await Sound.play("media/results/whois-5.mp3?v=1");
+    await wait(1400);
     if (current === "whois") showWhois();
   } else {
     await wait(500);

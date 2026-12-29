@@ -1,6 +1,7 @@
 "use strict";
 /* "Hide and seek in the yard": monsters peek out from behind the bushes, the tree, the shed and the doghouse, and the
    child catches them with a tap. A caught monster shows off a trick and ducks back; one left alone just hides again.
+   Each caught monster shouts its name. Nur or Emil is chosen first, and each has his own column in the table of records.
    Nothing is ever lost. Over the round the pace rises: more monsters at once, shorter peeks. The cat, the birds, the
    hedgehog and the snail cheer every catch, and throw a party when the sun has crossed the sky. */
 const $ = s => document.querySelector(s);
@@ -46,13 +47,19 @@ const KIDS = [{ k: "nur", x: 50.5, y: 100, h: 21 }, { k: "emil", x: 56.5, y: 100
 /* ---------------- sound ---------------- */
 const APP_KEY = "nur-kids.v1", KEY = "nur-kids.hide";
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-const S = read(KEY);
+const S = read(KEY);   // { top: { nur: [scores, best first], emil: [...] }, best: the record from before there were players }
+const NAMES = { nur: "נור", emil: "אמיל" }, TOP = 3;
+S.top ||= {}; for (const k in NAMES) S.top[k] ||= [];
+let who = null;
 let muted = QUIET || !!read(APP_KEY).muted;
 const sfx = (name, vol = .6) => { if (muted) return; const a = new Audio(`kids/assets/sfx/${name}.mp3`); a.volume = vol; a.play().catch(() => {}); };
 const music = new Audio("kids/assets/music/party.mp3");
 music.loop = true; music.volume = .13; music.muted = muted;
+// Every monster shouts its own name in its own voice (media/hide/NN.mp3); the music is quiet enough under it.
+const shout = id => { if (muted) return; const a = new Audio(`media/hide/${pad2(id)}.mp3?v=1`); a.volume = 1; a.play().catch(() => {}); };
 function setMuted(on) {
   muted = on; music.muted = on;
+  if (on) Narrator.stop();
   $("#muteBtn").setAttribute("aria-pressed", on);
   $("#muteBtn").setAttribute("aria-label", on ? "להפעיל צליל" : "השתקה");
   if (!QUIET) try { localStorage.setItem(APP_KEY, JSON.stringify({ ...read(APP_KEY), muted: on })); } catch { /* private mode */ }
@@ -144,7 +151,8 @@ function caught(el, img, anim, s, m) {
   const r = img.getBoundingClientRect(), sr = scene.getBoundingClientRect();
   const x = r.left + r.width / 2 - sr.left, y = r.top - sr.top;
   sparkles(x, y + r.height / 3, 16);
-  sfx("sparkle", .55); setTimeout(() => sfx("pop", .45), 120);
+  sfx("sparkle", .3);
+  shout(m.id);
   nameTag(m.name, x, Math.max(y, 30));
   score++; $("#score").textContent = score;
   const chip = $(".score"); chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump");
@@ -186,7 +194,17 @@ function sunTick() {
   $("#sun").style.right = Math.min(100, (performance.now() - t0) / ROUND * 100) + "%";
   tick = requestAnimationFrame(sunTick);
 }
+const best = k => S.top[k][0] || 0;
+// The table of records: a column for each brother, his best rounds from the top. `mark` lights up the round just played.
+function drawTable(mark = -1) {
+  const html = Object.keys(NAMES).map(k => `<div class="col ${k === who ? "me" : ""}"><b>${NAMES[k]}</b><ol>${
+    Array.from({ length: TOP }, (_, i) => `<li class="${k === who && i === mark ? "new" : ""}"><i>${["🥇", "🥈", "🥉"][i]}</i>${S.top[k][i] ?? "–"}</li>`).join("")}</ol></div>`).join("");
+  for (const t of document.querySelectorAll(".table")) t.innerHTML = html;
+  $("#oldBest").hidden = !S.best; $("#oldBest").textContent = `השיא מלפני הטבלה: ${S.best}`;
+}
+function choose(k) { who = k; start(); }
 function start() {
+  Narrator.stop();
   for (const el of spotEls) { el.replaceChildren(); el.classList.remove("caught"); }
   for (const f of fans) f.classList.remove("party");
   score = 0; $("#score").textContent = "0";
@@ -203,13 +221,25 @@ function finish() {
   for (const f of fans) f.classList.add("party");
   cheer(kids);
   sfx("fanfare", .6); confetti(60);
-  const best = Math.max(score, S.best || 0); S.best = best;
+  const isRecord = score > best(who), list = S.top[who];
+  let mark = -1;
+  if (score > 0) {
+    mark = list.findIndex(n => score > n); if (mark < 0) mark = list.length;
+    list.splice(mark, 0, score); list.length = Math.min(list.length, TOP);
+  }
+  drawTable(mark);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private mode */ }
   const stars = score >= 18 ? 3 : score >= 9 ? 2 : 1;
   $("#stars").innerHTML = "<span>★</span>".repeat(stars);
   $("#doneTitle").textContent = score === 0 ? "המפלצות התחבאו טוב!" : score === 1 ? "תפסת מפלצת אחת!" : `תפסת ${score} מפלצות!`;
-  $("#doneSub").textContent = score === 0 ? "בסיבוב הבא נתפוס אותן" : `כל הכבוד! החיות בחצר עושות לך מסיבה. השיא: ${best}`;
-  setTimeout(() => { if (state === "done") $("#done").hidden = false; }, 2600);
+  $("#doneSub").textContent = score === 0 ? "בסיבוב הבא נתפוס אותן" : isRecord ? `שיא חדש ל${NAMES[who]}!` : `כל הכבוד, ${NAMES[who]}! החיות בחצר עושות לך מסיבה.`;
+  const round = t0;
+  setTimeout(() => {
+    if (state !== "done" || t0 !== round) return;
+    $("#done").hidden = false;
+    music.pause();
+    if (!muted) Narrator.say(score > 60 ? "hide-many" : `hide-${pad2(score)}`, isRecord && `record-${who}`);
+  }, 2600);
 }
 function confetti(n) {
   const colours = ["#ffd36b", "#ff7eb6", "#7ad7c6", "#a99bff", "#9fd27a", "#ff9a3c"];
@@ -223,8 +253,13 @@ function confetti(n) {
   }
 }
 
-$("#goBtn").addEventListener("click", start);
+for (const b of document.querySelectorAll("[data-kid]")) b.addEventListener("click", () => choose(b.dataset.kid));
 $("#againBtn").addEventListener("click", start);
+$("#switchBtn").addEventListener("click", () => {
+  Narrator.stop(); sfx("tap", .6); who = null; state = "idle"; drawTable();
+  $("#done").hidden = $("#hud").hidden = true; $("#start").hidden = false;
+});
+drawTable();
 document.addEventListener("visibilitychange", () => { if (document.hidden) music.pause(); else if (state === "play" && !muted) music.play().catch(() => {}); });
 
 // ?debug: every hiding place outlined, each with a monster showing itself, to check the places against the picture.
@@ -237,5 +272,5 @@ if (DEBUG) {
     el.append(img);
   });
 }
-window.__hide = { SPOTS, get state() { return state; }, get score() { return score; }, start, finish,
+window.__hide = { SPOTS, get state() { return state; }, get score() { return score; }, choose, finish,
   catchAny() { const img = box.querySelector(".spot:not(.caught) img"); if (img) img.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); return !!img; } };

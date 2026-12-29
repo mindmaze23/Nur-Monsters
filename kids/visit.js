@@ -618,6 +618,7 @@ function allFound() {
   $("#toast").hidden = false;
   setTimeout(() => { $("#toast").hidden = true; $("#toast").textContent = "נוספה מדבקה לספר!"; }, 4000);
   sfx("fanfare");
+  if (!muted) setTimeout(() => { if (!muted) Narrator.say("visit-all"); }, 1800);
 }
 // Tapping a monster already met: it waves (a hop) and shows its name, without talking.
 function greet(m) {

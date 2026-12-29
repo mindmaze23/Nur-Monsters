@@ -69,6 +69,7 @@ function setEngine(speed, on) {
 }
 function setMuted(on) {
   muted = on;
+  if (on) Narrator.stop();
   music.muted = on;
   const btn = $("#muteBtn");
   btn.setAttribute("aria-pressed", String(on));
@@ -513,6 +514,7 @@ function flash(text, small = false) {
 }
 async function countdown() {
   state = "count";
+  Narrator.stop();
   $("#pick").hidden = true; $("#done").hidden = true; $("#hud").hidden = false;
   drawBoard();
   startEngine();
@@ -534,6 +536,8 @@ function finish() {
     $("#final").innerHTML = order.map((r, n) => `<li class="${r === player ? "me" : ""}"><b>${n + 1}</b><img src="${r.img}" alt=""><span>${r.name}</span></li>`).join("");
     $("#done").hidden = false;
     setEngine(0, false);
+    music.pause();
+    if (!muted) Narrator.say(`race-${place}`);
   }, 2600);
 }
 $("#againBtn").addEventListener("click", () => { sfx("tap"); placeOnGrid(); pose(0); snapCamera(); countdown(); });
