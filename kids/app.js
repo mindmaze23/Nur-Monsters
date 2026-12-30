@@ -327,6 +327,7 @@ function showHouse() {
   roomKey = null;
   $("#houseScreen").classList.remove("in-room");
   $("#roomTitle").hidden = true;
+  $("#tidyBtn").hidden = true;
   world.classList.add("night");
   dark.classList.remove("on");
   refreshHouse();
@@ -355,6 +356,7 @@ function showRoom(key) {
   const t = $("#roomTitle");
   t.innerHTML = roomPips();
   t.hidden = false;
+  $("#tidyBtn").hidden = key !== "kids";   // the kids' room is where Garbonit's messy-room game is (tidy.html)
   Sound.setMusic("night");
   setXform(fitRect({ x: r.x - 1, y: r.y - 2, w: r.w + 2, h: r.h + 4 }, 8));
   const done = roomDone(key);

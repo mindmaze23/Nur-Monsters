@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9c48f">
+<meta name="description" content="החדר המבולגן של גרבונית: עשרה בגדים התחבאו בחדר הילדים. מוצאים אותם ומקפלים יחד עם גרבונית.">
+<title>החדר של גרבונית</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kids/tidy.css?v=1">
+</head>
+<body>
+  <main id="stage">
+    <div id="scene" class="scene">
+      <img class="room" src="kids/assets/tidy/room.webp?v=1" alt="חדר הילדים בבלגן: מיטת קומותיים, ארון, שידה, שולחן, אוהל, פוף וצעצועים על הרצפה" draggable="false">
+      <div id="items" class="layer"></div>
+      <div id="covers" class="layer" aria-hidden="true"></div>
+      <div id="fx" class="layer" aria-hidden="true"></div>
+      <button id="garb" class="garb" aria-label="גרבונית"><img src="kids/assets/m/46/sticker.webp?v=3" alt="" draggable="false"></button>
+    </div>
+
+    <a class="hud-btn home" href="index.html" aria-label="חזרה לבית">
+      <svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20v19h9v-11h6v11h9V20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
+    </a>
+    <button class="hud-btn mute" id="muteBtn" aria-label="השתקה" aria-pressed="false">
+      <svg viewBox="0 0 48 48"><path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor"/><path class="on" d="M32 17c3 4 3 10 0 14M37 12c6 7 6 17 0 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="off" d="m33 19 10 10m0-10L33 29" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+    </button>
+
+    <div id="shelf" class="shelf" hidden aria-live="polite"></div>
+
+    <div id="fold" class="overlay fold" hidden>
+      <div class="fold-card">
+        <img class="fold-garb" id="foldGarb" src="kids/assets/m/46/sticker.webp?v=3" alt="גרבונית" draggable="false">
+        <div id="foldStage" class="fold-stage"></div>
+        <div id="foldDots" class="fold-dots" aria-hidden="true"></div>
+        <p id="foldSay" class="fold-say"></p>
+      </div>
+    </div>
+
+    <div id="start" class="overlay">
+      <div class="card">
+        <h1>החדר של גרבונית</h1>
+        <p class="sub">עשרה בגדים התחבאו בחדר. מוצאים אותם ומקפלים יחד עם גרבונית!</p>
+        <img class="card-garb" src="kids/assets/m/46/sticker.webp?v=3" alt="" draggable="false">
+        <button class="big-btn" id="goBtn">מתחילים!</button>
+      </div>
+    </div>
+
+    <div id="done" class="overlay" hidden>
+      <div class="card">
+        <h1>החדר מסודר!</h1>
+        <p class="sub">כל עשרת הבגדים מקופלים. גרבונית רוקדת בשבילכם!</p>
+        <video id="dance" class="dance" src="media/video/70.mp4" playsinline loop muted preload="none"></video>
+        <div class="done-row">
+          <button class="big-btn" id="againBtn">עוד סבב</button>
+          <a class="big-btn ghost" href="index.html">לבית</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="kids/tidy.js?v=1"></script>
+</body>
+</html>
