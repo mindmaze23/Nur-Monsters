@@ -70,6 +70,7 @@ const ICON = {
   floor: `<svg viewBox="0 0 48 48"><path d="M6 38 24 30l18 8-18 6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="16" r="8" fill="currentColor"/></svg>`,
   search: `<svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="5"/><path d="m29 29 11 11" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>`,
   house: `<svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15M12 20v19h24V20" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg>`,
+  flag: `<svg viewBox="0 0 48 48"><path d="M11 42V6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M13 8h24l-5 8 5 8H13Z" fill="currentColor"/></svg>`,
   qr: `<svg viewBox="0 0 48 48"><path d="M8 8h12v12H8zM28 8h12v12H28zM8 28h12v12H8z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M28 28h5v5h-5zM35 35h5v5h-5zM28 37h4M37 28h3" stroke="currentColor" stroke-width="4"/></svg>`,
 };
 const stamp = (on, icon, text) => `<div class="stamp${on ? "" : " no"}">${ICON[icon]}${text}</div>`;
@@ -109,7 +110,7 @@ function monsterBack(m, n) {
   const ar = AR_MONSTERS[pad2(m.id)];
   const drawings = Array.from({ length: m.drawings }, (_, i) => `<button class="polaroid" data-img="${asset(m.id, `drawing${i}.webp`)}"><img src="${asset(m.id, `drawing${i}.webp`)}" alt="" loading="lazy"><span>נור צייר</span></button>`).join("");
   const clips = m.clips.length ? `<div class="films" aria-label="סרטונים">${ICON.film}${m.clips.map((c, i) => `<button data-video="${pad2(c)}" aria-label="סרטון ${i + 1}">${m.clips.length > 1 ? i + 1 : ICON.play}</button>`).join("")}</div>` : "";
-  return `<div class="pg">
+  return `<div class="pg${m.id === RACE_HOST ? " race-pg" : ""}">
     <h3 class="stitle">${esc(story.title || m.name)}</h3>
     ${story.illustration ? `<figure class="frame ill-frame"><img src="${story.illustration}" alt="" loading="lazy"></figure>` : ""}
     <p class="stext">${esc(story.text || "")}</p>
@@ -118,7 +119,20 @@ function monsterBack(m, n) {
       <button class="btn" data-print="${m.id}">${ICON.print}להדפסה</button>
       ${ar ? `<a class="btn" href="ar.html?m=${pad2(m.id)}&floor=1">${ICON.floor}על הרצפה</a>` : ""}
     </div>
+    ${m.id === RACE_HOST ? raceMedals() : ""}
     <div class="pnum">${n}</div></div>`;
+}
+// Gizron's page keeps the medals from his race (race.html, saved in nur-kids.race): a row of three per track,
+// one for each level, and the way into the race.
+const RACE_HOST = 15;
+const RACE_TRACKS = [["carrot", "ערוגת הגזר", "🥕"], ["fig", "שורשי התאנה", "🌳"], ["ant", "מנהרות הנמלים", "🐜"], ["pipe", "צינור ההשקיה", "💧"]];
+function raceMedals() {
+  const medals = read("nur-kids.race")?.medals || {};
+  const cell = (t, l, name) => { const p = medals[`${t}-${l}`]; return `<i class="${p ? "got" : ""}" aria-label="${name}">${["🥇", "🥈", "🥉"][p - 1] || ""}</i>`; };
+  return `<div class="race-box">
+    <a class="btn" href="race.html">${ICON.flag}המרוץ של גזרון</a>
+    <div class="race-medals" aria-label="המדליות שלי במרוץ">${RACE_TRACKS.map(([t, name, ic]) => `<span class="rm" title="${name}"><b aria-hidden="true">${ic}</b>${cell(t, "easy", "קל")}${cell(t, "medium", "בינוני")}${cell(t, "hard", "קשה")}</span>`).join("")}</div>
+  </div>`;
 }
 function artPage() {
   const art = [...(app.art || [])].reverse().slice(0, 9);

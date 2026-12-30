@@ -46,6 +46,51 @@ Closed loops, three laps, about two minutes a race.
 3. Sounds, voices (optional, about 10 recordings, up to 150 credits, only with a cap from the user), medals in the
    book, every way in.
 
+## Built in stages 2 and 3 (30.12.2026)
+- A menu on race.html: Nur or Emil, the level (one to three carrots) and the four tracks as drawn cards with their
+  rivals and a row of medals (one per level). Tapping a track starts the race; the world is rebuilt in place, so the
+  sound opened by the first tap keeps working. race.html?t=fig&l=hard&k=nur starts a race straight away.
+- Levels: easy (auto gas, width 8), medium (gas on up/W, brake on down/S, width 7, sharper bends, 6 roots across the
+  floor that halve the speed and bump the kart), hard (width 5.6, sharper still, 8 roots, 2 forks round an island; the
+  sunny side of a fork is 20% quicker and Gizron always takes it; the shady side has a row of carrots). On a touch
+  screen easy shows left/right at the two sides; medium and hard put steering on the left and gas/brake on the right.
+- Bonuses: water drops (1.6 s of 40% more speed, a spray behind the kart), sun beams on the inside of bends (a gentle
+  push), rows of five carrots counted on the screen and on the end card. Taken ones come back on the next lap.
+- Tracks: the carrot bed (hanging carrots, roots, mushrooms), the fig roots (thick roots arching over the tunnel, figs,
+  fireflies), the ant tunnels (lower, many turns, ants walking on the walls, seeds, glowing eggs), the watering pipe
+  (green pipe with joint ridges, puddles, falling drops; the floor bump is a fold of the hose).
+- Sounds made in code (no files): countdown beeps, a go tone, the engine by speed, a whoosh for a drop, a chime for
+  carrots and for sun, thuds for walls and roots; the existing fanfare at the finish. All respect the shared mute.
+- Medals: best place per track and level in nur-kids.race (medals["fig-hard"] = 1..3), shown in the menu and on
+  Gizron's page in the book (book.js raceMedals) next to a button into the race.
+- Ways in: the carrot tunnel in the living room, Gizron's book page, and in the house game a button "למרוץ של גזרון"
+  for ten seconds after Gizron has talked (he lives in the vegetable drawer, where the race starts).
+- Checks: every one of the 12 layouts was run to the finish with ?auto (the player's kart drives itself): races take
+  90-120 s; a perfect self-driving kart wins every one, by 7-11 s on easy, 4-9 s on medium and under 1.5 s on hard.
+
+## Voice lines to record
+Spoken lines are played from media/race/NAME.mp3 once NAME is added to the VOICES set at the top of kids/race.js;
+until then they are skipped. Gizron's lines in Gizron's own voice, the rest in Shira's (main narrator).
+
+| Name | Voice | When | Text |
+| --- | --- | --- | --- |
+| g-ready | Gizron | countdown starts | מוכנים? צאו! |
+| g-lap | Gizron | a new lap | עוד הקפה! קדימה! |
+| g-last | Gizron | the last lap | הקפה אחרונה! |
+| g-drop | Gizron | the child takes a water drop | טיפת מים! זינוק! |
+| g-sun | Gizron | the child drives through sunlight | קרן שמש! העלים שלי יודעים איפה השמש! |
+| g-win | Gizron | Gizron finishes first | הגעתי ראשון! |
+| g-kidwin | Gizron | the child wins | ניצחת אותי! כל הכבוד! |
+| g-thirsty | Gizron | the child finishes second to fourth | איזה מרוץ! עכשיו אני צמא! |
+| s-menu | Shira | the menu opens | בוחרים מי נוהג, כמה קשה, ובאיזה מסלול נוסעים. |
+| s-easy | Shira | easy is chosen | בקל הקארט נוסע לבד. מסובבים עם החיצים, ימינה ושמאלה. |
+| s-gas | Shira | medium or hard is chosen | החץ למעלה נוסע, החץ למטה עוצר, וימינה ושמאלה מסובבים. |
+| s-carrot | Shira | a track is tapped | ערוגת הגזר! |
+| s-fig | Shira | a track is tapped | שורשי התאנה! |
+| s-ant | Shira | a track is tapped | מנהרות הנמלים! |
+| s-pipe | Shira | a track is tapped | צינור ההשקיה! |
+| s-medal | Shira | a new or better medal | קיבלת מדליה! היא מחכה בספר המפלצות, בדף של גזרון. |
+
 ## Noted for later (not part of the race)
 - Print a coloured picture after colouring (a black and white printer prints it in greys).
 - Delete saved pictures after they were made ("my pictures").

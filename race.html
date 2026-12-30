@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kids/race.css?v=1">
+<link rel="stylesheet" href="kids/race.css?v=2">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js",
@@ -19,7 +19,7 @@
 </head>
 <body>
   <main id="stage">
-    <canvas id="view" aria-label="מנהרה מתחת לערוגת הגזר. החיצים ימינה ושמאלה מסובבים את הקארט."></canvas>
+    <canvas id="view" aria-label="מנהרה מתחת לערוגות. החיצים ימינה ושמאלה מסובבים את הקארט, ולמעלה ולמטה נוסעים ועוצרים."></canvas>
 
     <a class="hud-btn home" href="index.html#/living" aria-label="חזרה לסלון">
       <svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20v19h9v-11h6v11h9V20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
@@ -29,27 +29,34 @@
     </button>
 
     <div id="hud" class="hud" hidden>
-      <div class="chip lap"><span>הקפה</span> <b id="lap" dir="ltr">1/3</b></div>
+      <div class="chip lap"><span>הקפה</span> <b id="lap" dir="ltr">1/3</b><span class="sep"></span><span class="carrot-ic" aria-hidden="true">🥕</span><b id="carrots">0</b></div>
       <ol id="board" class="board" aria-label="המקומות במרוץ"></ol>
       <div class="compass" aria-hidden="true">
         <svg id="leaves" viewBox="0 0 80 80"><g fill="#4caf50" stroke="#2e6b2f" stroke-width="2.5" stroke-linejoin="round"><path d="M40 44c-3-12-2-26 0-36 2 10 3 24 0 36Z"/><path d="M38 46c-10-6-17-16-20-26 9 5 17 13 20 26Z"/><path d="M42 46c10-6 17-16 20-26-9 5-17 13-20 26Z"/></g><path d="M31 46h18l-4 26a5 5 0 0 1-10 0Z" fill="#ff9a3c" stroke="#b85c12" stroke-width="2.5" stroke-linejoin="round"/></svg>
       </div>
+      <div id="hint" class="hint" hidden></div>
     </div>
     <div id="count" class="count" hidden></div>
     <div id="pads" class="pads" hidden>
-      <button class="pad" id="padL" aria-label="שמאלה"><svg viewBox="0 0 48 48"><path d="M30 10 16 24l14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button class="pad" id="padR" aria-label="ימינה"><svg viewBox="0 0 48 48"><path d="m18 10 14 14-14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="grp steer">
+        <button class="pad" id="padL" aria-label="שמאלה"><svg viewBox="0 0 48 48"><path d="M30 10 16 24l14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="pad" id="padR" aria-label="ימינה"><svg viewBox="0 0 48 48"><path d="m18 10 14 14-14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="grp pedals">
+        <button class="pad brake" id="padBrake" aria-label="לעצור"><svg viewBox="0 0 48 48"><rect x="12" y="12" width="24" height="24" rx="5" fill="currentColor"/></svg></button>
+        <button class="pad gas" id="padGas" aria-label="לנסוע"><svg viewBox="0 0 48 48"><path d="M10 30 24 16l14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
     </div>
 
-    <div id="pick" class="overlay">
-      <div class="card">
+    <div id="menu" class="overlay">
+      <div class="card menu-card">
         <h1>המרוץ של גזרון</h1>
-        <p class="sub">ערוגת הגזר · קל</p>
-        <div class="pick-row">
-          <button class="hero" data-kid="nur"><img src="kids/assets/avatars/nur_stand.webp" alt=""><span>נור נוהג</span></button>
-          <button class="hero" data-kid="emil"><img src="kids/assets/avatars/emil_stand.webp" alt=""><span>אמיל נוהג</span></button>
+        <div class="menu-top">
+          <div id="kidRow" class="kid-row" aria-label="מי נוהג"></div>
+          <div id="levelRow" class="level-row" aria-label="כמה קשה"></div>
         </div>
-        <p class="keys-hint">מסובבים עם החיצים ← → או עם A ו־D</p>
+        <p class="keys-hint">לוחצים על מסלול, ויוצאים לדרך!</p>
+        <div id="trackRow" class="track-row" aria-label="המסלולים"></div>
       </div>
     </div>
 
@@ -57,9 +64,12 @@
       <div class="card">
         <div id="medal" class="medal"></div>
         <h1 id="doneTitle"></h1>
+        <p class="done-carrots"><span aria-hidden="true">🥕</span> אספת <b id="doneCarrots">0</b> גזרים</p>
+        <p id="doneNote" class="done-note" hidden>המדליה מחכה בספר המפלצות, בדף של גזרון</p>
         <ol id="final" class="final"></ol>
         <div class="done-row">
           <button class="big-btn" id="againBtn">עוד מרוץ</button>
+          <button class="big-btn ghost" id="menuBtn">מסלול אחר</button>
           <a class="big-btn ghost" href="index.html#/living">לסלון</a>
         </div>
       </div>
@@ -69,6 +79,6 @@
   </main>
 
   <script src="kids/data.js"></script>
-  <script type="module" src="kids/race.js?v=1"></script>
+  <script type="module" src="kids/race.js?v=2"></script>
 </body>
 </html>

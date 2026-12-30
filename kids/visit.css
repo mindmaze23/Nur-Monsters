@@ -87,3 +87,6 @@ button { font: inherit; cursor: pointer; }
   color: inherit; cursor: pointer; animation: pop-in .45s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 .off-btn:active { transform: translateX(-50%) translateY(4px); box-shadow: 0 2px 0 var(--wood); }
+
+/* After Gizron has talked: the way to his race, a little above where "get off here" sits. */
+.race-btn { text-decoration: none; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); background: #ff9a3c; color: #fff; }

@@ -570,6 +570,7 @@ function beginTalk() {
   m.voice.onended = endTalk;
   if (!m.voice.src || m.voice.src === location.href) setTimeout(endTalk, 1500);
 }
+let raceBtnTimer = 0;
 function endTalk() {
   if (!show || show.step !== "talk") return;
   const { m } = show;
@@ -583,6 +584,8 @@ function endTalk() {
     sfx("sparkle");
   }
   m.cool = true;
+  // Gizron lives in the vegetable drawer, where his race starts: after he has talked, a button leads to it for a while.
+  if (m.id === 15) { $("#raceBtn").hidden = false; clearTimeout(raceBtnTimer); raceBtnTimer = setTimeout(() => { $("#raceBtn").hidden = true; }, 10000); }
   // Found: it waves goodbye (a little hop as it shrinks away) and another monster comes in somewhere else.
   show.step = S.visited.includes(m.id) ? "leave" : (m.high ? "up" : "done");
   show.t = 0;

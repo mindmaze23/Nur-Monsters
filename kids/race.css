@@ -51,12 +51,30 @@ button { font: inherit; cursor: pointer; }
 @keyframes pop { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); } }
 
 .pads { position: absolute; inset: auto 0 calc(18px + var(--safe-b)) 0; display: flex; justify-content: space-between; padding: 0 18px; pointer-events: none; direction: ltr; }
+.grp { display: flex; gap: 14px; align-items: flex-end; }
+/* Easy: one button at each side of the screen. With gas and brake: steering on the left, the pedals on the right. */
+.pads .steer { flex: 1; justify-content: space-between; }
+.pads .pedals { display: none; }
+.pads.gas .steer { flex: 0; justify-content: flex-start; }
+.pads.gas .pedals { display: flex; }
 .pad {
   pointer-events: auto; width: 110px; height: 110px; border-radius: 50%; background: #fff6e3cc; color: var(--wood);
   border: 4px solid var(--wood); box-shadow: 0 6px 0 var(--wood); display: grid; place-items: center; touch-action: none;
 }
 .pad svg { width: 60px; height: 60px; }
+.pad.gas { width: 130px; height: 130px; background: #c8f0b8cc; }
+.pad.brake { width: 86px; height: 86px; background: #ffc9c9cc; }
+.pad.brake svg { width: 40px; height: 40px; }
 .pad.held { background: var(--lamp); transform: translateY(4px); box-shadow: 0 2px 0 var(--wood); }
+
+.chip .sep { display: inline-block; width: 2px; height: 22px; margin: 0 10px; background: var(--wood); opacity: .35; vertical-align: middle; }
+.chip.bump { animation: bump .35s ease-out; }
+@keyframes bump { 40% { transform: scale(1.15); } }
+.hint {
+  position: absolute; bottom: calc(132px + var(--safe-b)); left: 50%; transform: translateX(-50%); display: flex; gap: 18px;
+  padding: 8px 20px; border-radius: 26px; background: #fff6e3e6; border: 3px solid var(--wood); font-size: 22px; font-weight: 700; white-space: nowrap;
+}
+.hint b { font-size: 26px; color: #c25e12; margin-inline-end: 4px; }
 
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: #1c100899; z-index: 4; }
 #load { background: #2b1a10; color: var(--lamp); font-size: 28px; }
@@ -87,4 +105,50 @@ button { font: inherit; cursor: pointer; }
   .board li { height: 42px; font-size: 18px; }
   .board li img { height: 34px; width: 34px; }
   .pad { width: 92px; height: 92px; }
+}
+
+/* The menu: who drives, how hard, which track. Everything is a picture, for a child who does not read yet. */
+.menu-card { width: min(980px, 96vw); max-height: 96vh; overflow: auto; padding: clamp(12px, 2.4vmin, 26px); }
+.menu-card h1 { font-size: clamp(26px, 5vmin, 42px); }
+.menu-top { display: flex; gap: clamp(12px, 4vw, 44px); justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.kid-row, .level-row { display: flex; gap: 10px; }
+.hero.sm { padding: 4px 10px; border: 3px solid transparent; font-size: clamp(16px, 2.6vmin, 22px); }
+.hero.sm img { height: clamp(70px, 15vmin, 120px); }
+.hero[aria-pressed="true"] { border-color: var(--wood); background: var(--lamp); }
+.lvl {
+  display: grid; justify-items: center; gap: 2px; min-width: 86px; padding: 6px 10px; border-radius: 18px;
+  background: #f3e2c2; border: 3px solid #c9a978; color: var(--wood); font-size: clamp(16px, 2.6vmin, 22px);
+}
+.lvl .ic { font-size: clamp(18px, 3.4vmin, 28px); letter-spacing: -6px; padding-inline-end: 6px; }
+.lvl[aria-pressed="true"] { background: var(--lamp); border-color: var(--wood); box-shadow: 0 4px 0 var(--wood); }
+.track-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, 1.6vw, 16px); margin-top: 8px; }
+.trk {
+  display: grid; justify-items: center; gap: 4px; padding: 8px; border-radius: 20px; background: #f3e2c2; border: 3px solid var(--wood);
+  box-shadow: 0 5px 0 var(--wood); color: var(--wood); font-size: clamp(15px, 2.4vmin, 20px); transition: transform .15s;
+}
+.trk:hover, .trk:focus-visible { transform: translateY(-4px) rotate(-1deg); }
+.trk:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--wood); }
+.trk.last { background: #ffe9b0; }
+.trk svg { width: 100%; max-width: 170px; height: auto; display: block; }
+.trk .riv { display: flex; gap: 2px; }
+.trk .riv img { width: clamp(28px, 5vmin, 40px); height: clamp(28px, 5vmin, 40px); object-fit: contain; }
+.m-row { display: flex; gap: 4px; }
+.m-row i { width: 26px; height: 26px; border-radius: 50%; border: 2px dashed #b9a27c; display: grid; place-items: center; font-style: normal; font-size: 18px; line-height: 1; }
+.m-row i.got { border: 0; }
+.done-carrots { margin: 2px 0; font-size: 22px; font-weight: 700; }
+.done-note { margin: 2px 0 6px; font-size: 18px; font-weight: 600; color: #c25e12; }
+@media (max-height: 520px) {
+  .pad { width: 78px; height: 78px; } .pad svg { width: 42px; height: 42px; }
+  .pad.gas { width: 96px; height: 96px; } .pad.brake { width: 64px; height: 64px; } .pad.brake svg { width: 30px; height: 30px; }
+  .compass { width: 72px; height: 72px; } .compass svg { width: 58px; height: 58px; }
+  .hint { bottom: calc(96px + var(--safe-b)); font-size: 16px; gap: 10px; padding: 5px 14px; } .hint b { font-size: 19px; }
+  .menu-card h1 { display: none; }
+  .keys-hint { margin: 4px 0 0; font-size: 15px; }
+  .trk svg { max-width: 120px; }
+  .medal { font-size: 60px; }
+  .final li { font-size: 18px; } .final li img { height: 32px; width: 32px; }
+}
+@media (max-width: 640px) {
+  .track-row { grid-template-columns: repeat(2, 1fr); }
+  .hint { font-size: 17px; gap: 10px; bottom: calc(118px + var(--safe-b)); }
 }
