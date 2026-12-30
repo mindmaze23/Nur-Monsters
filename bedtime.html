@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2350">
+<meta name="description" content="סיפור לפני השינה: בכל פעם מפלצת אחרת מספרת משהו קטן שקרה לה היום ואומרת לילה טוב לנור או לאמיל.">
+<title>סיפור לפני השינה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kids/bedtime.css?v=1">
+</head>
+<body>
+  <main id="stage">
+    <div class="sky" aria-hidden="true"><div id="stars" class="stars"></div><div class="moon"></div></div>
+
+    <a class="hud-btn home" href="index.html#/living" aria-label="חזרה לסלון">
+      <svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20v19h9v-11h6v11h9V20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
+    </a>
+    <button class="hud-btn mute" id="muteBtn" aria-label="השתקה" aria-pressed="false">
+      <svg viewBox="0 0 48 48"><path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor"/><path class="on" d="M32 17c3 4 3 10 0 14M37 12c6 7 6 17 0 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="off" d="m33 19 10 10m0-10L33 29" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+    </button>
+    <button class="hud-btn cellar-btn" id="cellarBtn" aria-label="מרתף הסיפורים">
+      <svg viewBox="0 0 48 48"><path d="M8 40h32M12 40V24h8v-6h8v-6h8v28" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    </button>
+
+    <h1 class="title">סיפור לפני השינה</h1>
+
+    <section class="corner">
+      <img class="poufs" src="kids/assets/bedtime/poufs.webp?v=1" alt="" draggable="false">
+      <figure id="teller" class="teller" hidden>
+        <img id="tellerImg" src="" alt="" draggable="false">
+        <figcaption id="tellerName"></figcaption>
+        <span class="zzz" aria-hidden="true">Z<i>z</i><b>z</b></span>
+      </figure>
+      <p id="note" class="note" hidden></p>
+    </section>
+
+    <div id="kids" class="kids" hidden>
+      <button class="kid" data-kid="nur"><img src="kids/assets/avatars/nur_stand.webp" alt=""><span>נור</span></button>
+      <button class="kid" data-kid="emil"><img src="kids/assets/avatars/emil_stand.webp" alt=""><span>אמיל</span></button>
+    </div>
+    <button id="stopBtn" class="stop-btn" hidden aria-label="לעצור">
+      <svg viewBox="0 0 48 48"><rect x="13" y="13" width="22" height="22" rx="5" fill="currentColor"/></svg>
+    </button>
+
+    <div id="cellar" class="cellar" hidden>
+      <div class="cellar-card" role="dialog" aria-labelledby="cellarTitle">
+        <h2 id="cellarTitle">מרתף הסיפורים</h2>
+        <p class="cellar-sub">סיפורים ששמענו. אפשר לשמוע אותם שוב.</p>
+        <div id="cellarList" class="cellar-list"></div>
+        <button class="big-btn" id="cellarClose">סגירה</button>
+      </div>
+    </div>
+  </main>
+  <script src="kids/data.js?v=6"></script>
+  <script src="kids/bedtime.js?v=1"></script>
+</body>
+</html>

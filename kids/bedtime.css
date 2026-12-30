@@ -1,0 +1,105 @@
+:root {
+  --paper: #fff6e3; --wood: #6b4a2e; --lamp: #ffd36b; --pink: #ff7eb6; --night: #1b2350;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; color: var(--paper); font-family: "Fredoka", "Varela Round", system-ui, sans-serif; }
+body { background: var(--night); }
+button { font: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+#stage { position: fixed; inset: 0; container-type: size; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+/* The night: a deep sky, twinkling stars and a moon that dims while a story is told. */
+.sky { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 115%, #4b3f7a 0%, #2b3570 38%, var(--night) 75%); }
+.stars { position: absolute; inset: 0; }
+.star { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff8d6; box-shadow: 0 0 6px #fff3b0; animation: twinkle var(--t) ease-in-out infinite; animation-delay: var(--d); }
+@keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.moon { position: absolute; top: calc(6cqh + var(--safe-t)); left: 8cqw; width: min(15cqh, 15cqw); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffbe6, #ffe69a 60%, #f6cf6a); box-shadow: 0 0 40px 10px #ffe9a055, 0 0 120px 30px #ffe9a022; transition: opacity 1.5s, filter 1.5s; }
+.moon::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 70% 60%, #0000 0 10%, #e8bd5a55 11% 14%, #0000 15%), radial-gradient(circle at 40% 72%, #0000 0 6%, #e8bd5a55 7% 9%, #0000 10%); }
+.telling .moon { opacity: .75; filter: saturate(.8); }
+
+.hud-btn {
+  position: absolute; z-index: 8; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--paper); color: var(--wood); border: 3px solid var(--wood);
+  box-shadow: 0 5px 0 var(--wood), 0 8px 16px #0005; text-decoration: none; transition: transform .12s;
+}
+.hud-btn:active { transform: translateY(4px); }
+.hud-btn svg { width: 34px; height: 34px; }
+.home { top: calc(14px + var(--safe-t)); right: 14px; }
+.mute { top: calc(14px + var(--safe-t)); right: 92px; background: var(--lamp); }
+.mute[aria-pressed="true"] { background: var(--pink); color: #fff; }
+.mute .off, .mute[aria-pressed="true"] .on { display: none; }
+.mute[aria-pressed="true"] .off { display: inline; }
+.cellar-btn { bottom: calc(18px + var(--safe-b)); left: 18px; background: #c9b6ff; }
+
+.title { position: absolute; top: calc(18px + var(--safe-t)); left: 0; right: 0; margin: 0; text-align: center; font-size: clamp(26px, 6cqh, 48px); font-weight: 700;
+  color: #fff3c4; text-shadow: 0 3px 0 #0006, 0 0 24px #ffd36b66; pointer-events: none; }
+
+/* The pouf corner, with tonight's monster sitting on top of it. */
+.corner { position: absolute; left: 50%; bottom: calc(4cqh + var(--safe-b)); translate: -50% 0; width: min(62cqh, 80cqw); aspect-ratio: 720 / 619; }
+.poufs { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 12px 18px #0007); }
+.teller { position: absolute; left: 50%; bottom: 66%; translate: -50% 0; margin: 0; width: 62%; text-align: center; animation: sway 5s ease-in-out infinite; transform-origin: 50% 100%; }
+.teller img { display: block; width: 100%; max-height: 42cqh; object-fit: contain; filter: drop-shadow(0 8px 14px #0008); }
+.teller figcaption { display: inline-block; margin-top: 2px; padding: 0 14px; border-radius: 999px; background: #1b2350aa; font-size: clamp(20px, 4.2cqh, 34px); font-weight: 700; color: #fff3c4; text-shadow: 0 2px 0 #0007; }
+.telling .teller { animation: tell .9s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
+@keyframes tell { 0%, 100% { scale: 1 1; } 50% { scale: 1.03 .97; } }
+.zzz { position: absolute; top: 4%; left: 4%; font-size: clamp(22px, 5cqh, 40px); font-weight: 700; color: #cfe0ff; opacity: 0; }
+.zzz i, .zzz b { font-style: normal; display: inline-block; }
+.zzz i { font-size: .8em; translate: 0 -.4em; } .zzz b { font-size: .6em; translate: 0 -.9em; }
+.asleep .zzz { animation: zzz 2.6s ease-in-out infinite; }
+.asleep .teller { animation: sway 7s ease-in-out infinite; }
+@keyframes zzz { 0% { opacity: 0; translate: 0 10px; } 30%, 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -24px; } }
+.note { position: absolute; left: 50%; bottom: 66%; translate: -50% 0; width: 120%; margin: 0; padding: 14px 18px; border-radius: 20px; text-align: center;
+  font-size: clamp(17px, 3.4cqh, 24px); background: #ffffff1a; border: 2px solid #ffffff33; backdrop-filter: blur(4px); }
+
+/* Who is going to sleep: tapping a kid starts the story and ends it with that kid's good night. */
+.kids { position: absolute; bottom: calc(6cqh + var(--safe-b)); left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 max(18px, 6cqw); pointer-events: none; }
+.kid { pointer-events: auto; display: grid; justify-items: center; gap: 2px; width: min(22cqh, 26cqw); padding: 10px 8px 8px; border-radius: 26px;
+  background: #fff6e3ee; color: var(--wood); border: 4px solid var(--lamp); box-shadow: 0 6px 0 #b98a2c, 0 0 30px #ffd36b66; animation: call 2.4s ease-in-out infinite; }
+.kid:nth-child(2) { animation-delay: 1.2s; }
+.kid img { width: 100%; height: min(20cqh, 22cqw); object-fit: contain; }
+.kid span { font-size: clamp(20px, 4cqh, 30px); font-weight: 700; }
+.kid:active { transform: translateY(4px); box-shadow: 0 2px 0 #b98a2c; }
+@keyframes call { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+.telling .kids { display: none; }
+
+.stop-btn { position: absolute; z-index: 6; bottom: calc(18px + var(--safe-b)); right: 18px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--paper); color: var(--wood); border: 3px solid var(--wood); box-shadow: 0 5px 0 var(--wood); }
+.stop-btn svg { width: 30px; height: 30px; }
+
+/* The cellar: every story that was heard, to hear again. */
+.cellar { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: #0b1030bb; backdrop-filter: blur(3px); }
+.cellar-card { width: min(560px, 92cqw); max-height: 86cqh; display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 28px;
+  background: #3a2d22; color: var(--paper); border: 4px solid #8a6744; box-shadow: 0 14px 40px #000a; }
+.cellar-card h2 { margin: 0; text-align: center; font-size: 30px; color: var(--lamp); }
+.cellar-sub { margin: 0; text-align: center; opacity: .8; }
+.cellar-list { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; padding: 4px; }
+.cellar-list button { display: grid; justify-items: center; gap: 4px; padding: 8px 6px; border-radius: 18px; border: 2px solid #8a6744; background: #4a3a2c; color: var(--paper); }
+.cellar-list img { width: 84px; height: 84px; object-fit: contain; }
+.cellar-list b { font-size: 18px; } .cellar-list small { opacity: .7; }
+.cellar-empty { text-align: center; opacity: .8; padding: 20px; }
+.big-btn { align-self: center; padding: 12px 34px; border-radius: 999px; border: 3px solid var(--wood); background: var(--lamp); color: var(--wood); font-size: 22px; font-weight: 700; box-shadow: 0 5px 0 var(--wood); }
+
+@media (max-height: 480px) {
+  .hud-btn, .stop-btn { width: 54px; height: 54px; }
+  .mute { right: 78px; }
+  .title { font-size: 24px; top: calc(10px + var(--safe-t)); }
+  .corner { width: min(70cqh, 46cqw); bottom: 2cqh; }
+  .kids { bottom: 4cqh; }
+  .kid { width: min(30cqh, 20cqw); }
+  .kid img { height: min(26cqh, 18cqw); }
+}
+/* A phone held upright: the title under the buttons, the kids below the poufs. */
+@media (max-aspect-ratio: 3/4) {
+  .title { top: calc(92px + var(--safe-t)); font-size: 30px; }
+  .moon { top: calc(142px + var(--safe-t)); left: 6cqw; width: 12cqw; }
+  .corner { width: 84cqw; bottom: calc(24cqh + var(--safe-b)); }
+  .teller img { max-height: 30cqh; }
+  .kids { bottom: calc(3cqh + var(--safe-b)); justify-content: center; gap: 8cqw; }
+  .kid { width: 34cqw; }
+  .kid img { height: 13cqh; }
+  .cellar-btn { bottom: auto; top: calc(14px + var(--safe-t)); left: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .star, .teller, .kid, .zzz { animation: none !important; } }

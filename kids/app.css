@@ -594,3 +594,6 @@ body.video-on #app > :not(#videoBox) { visibility: hidden; }
 .tidy-btn img { width: 74%; height: auto; }
 @keyframes tidy-hop { 0%, 70%, 100% { translate: 0 0; rotate: 0deg; } 80% { translate: 0 -12px; rotate: -8deg; } 90% { translate: 0 0; rotate: 6deg; } }
 @media (prefers-reduced-motion: reduce) { .tidy-btn { animation: none; } }
+/* The bedtime pouf corner, laid on the living room in front of the bookshelf. */
+.scene-prop { position: absolute; pointer-events: none; filter: drop-shadow(0 6px 8px #0005); }
+.scene > img.poufs-prop { left: 72%; top: 67.5%; width: 18.5%; height: auto; }
