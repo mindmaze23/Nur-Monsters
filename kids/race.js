@@ -125,7 +125,7 @@ function setEngine(speed, on) {
 }
 // Spoken lines, for when they are recorded: media/race/NAME.mp3. Add a line's name here once its file is in place;
 // until then it is skipped without a sound. The list of lines is in the design doc ("Voice lines to record").
-const VOICES = new Set([]);
+const VOICES = new Set(["s-menu", "s-easy", "s-gas", "s-carrot", "s-fig", "s-ant", "s-pipe", "s-medal"]);
 let speaking = null;
 function voice(name) {
   if (muted || !VOICES.has(name)) return;
