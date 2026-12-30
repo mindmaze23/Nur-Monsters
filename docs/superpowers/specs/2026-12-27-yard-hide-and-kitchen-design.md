@@ -39,3 +39,24 @@ Approved by the user on 2026-12-27, with a Kolbo cap of 350 credits for the whol
 - Rivoni's lines: `media/cook/common.mp3` (13 lines shared by every recipe) and `media/cook/pancakes.mp3` (11),
   cut by `tools/cook/cut.py` into `media/cook/NAME-NN.mp3`. Each new recipe needs one recording of its own.
 - Pancakes, end to end. The other four show in the cookbook as "בקרוב".
+
+### Four more recipes (30.12.2026)
+Coffee for Abba and Ima (espresso machine: the cup is carried under the spout, the button held down, then milk foam and
+sugar), blueberry muffins (paper cups tapped onto the tray, baked into muffins), breakfast (cucumber and tomato salad,
+fresh orange juice squeezed in circles on the juicer and poured into a glass, a fried egg) and chocolate cake (batter
+poured into the round tin, baked). 27 new pictures, cut from three sticker sheets (33 credits).
+
+Rivoni's lines still to record (his voice could not be reached from the Kolbo account connected on 30.12; the cake
+reuses muffins-01..04, -08 and -10, and the breakfast cuts reuse fruitsalad-02). One recording per name, lines
+separated by `[long pause]`, then `python tools/cook/cut.py coffee 8 muffins 11 breakfast 9 cake 5`:
+- coffee: היום נכין קפה לאבא ולאמא! קפה אספרסו קטן וחזק. | קודם, נשים קפה takhún במכונה. | עכשיו קצת מים למכונה. |
+  נשים את הכוס מתחת לברז של המכונה. | לוחצים על הכפתור ומחזיקים... ככה! הקפה יורד לכוס. | עכשיו kétsef khaláv רך, מלמעלה. |
+  וכפית סוכר קטנה. | ועכשיו מגישים לאבא ולאמא!
+- muffins: בואו נכין máfins עם אוכמניות! | קודם, קמח לקערה. | עכשיו סוכר. | ועכשיו ביצה. טוק! | וקצת khaláv. |
+  עכשיו מערבבים, סיבוב ועוד סיבוב! | מוסיפים אוכמניות. | לוחצים על ה-tavnít, שלוש פעמים, ושמים batsék בכל כוסית. |
+  עכשיו לתנור! גוררים את ה-tavnít לתנור. | מחכים שה-máfins יתפחו... איזה ריח טוב! | ועכשיו מגישים!
+- breakfast: בוקר טוב! נכין ארוחת בוקר: סלט ירקות, מיץ תפוזים sakhút, וביצת עין! | קודם, מלפפון על קרש החיתוך. |
+  עכשיו עגבנייה על הקרש. | עכשיו תפוז על המסחטה. | סוחטים! מסובבים את התפוז, סיבוב ועוד סיבוב. | שופכים את המיץ לכוס. |
+  עכשיו ביצה למחבת. טוק! | שומעים? הביצה מתבשלת במחבת. מחכים רגע. | ועכשיו מגישים! ארוחת בוקר של מלכים!
+- cake: היום נכין עוגת שוקולד! העוגה הכי טעימה בעולם. | ועכשיו קקאו, בשביל השוקולד! | מערבבים, עד שה-blilá חומה וחלקה. |
+  שופכים את ה-blilá ל-tavnít העגולה. | מחכים... העוגה תופחת בתנור.

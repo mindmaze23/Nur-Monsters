@@ -141,8 +141,8 @@ const centre = el => { const r = el.querySelector(".pic").getBoundingClientRect(
 
 /* ---------------- the bowl, the pan, the plate ---------------- */
 const BLOBS = [[34, 46], [64, 42], [50, 64], [72, 62], [28, 64], [50, 34]];
-function fillBowl(colour) {
-  const bowl = tools.bowl, inside = bowl.querySelector(".inside");
+function fillBowl(colour, bowl = tools.bowl) {
+  const inside = bowl.querySelector(".inside");
   inside.classList.add("on");
   const n = inside.querySelectorAll(".blob").length, [x, y] = BLOBS[n % BLOBS.length];
   const b = document.createElement("i");
@@ -155,8 +155,8 @@ function emptyBowl() {
   inside.querySelectorAll(".speck").forEach(d => d.remove());
 }
 // Little dots on top of what is in the bowl: chocolate chips, a drizzle of honey.
-function speckle(colour) {
-  const inside = tools.bowl.querySelector(".inside");
+function speckle(colour, t = tools.bowl) {
+  const inside = t.querySelector(".inside");
   inside.classList.add("on");
   for (let i = 0; i < 9; i++) {
     const d = document.createElement("i");
@@ -183,8 +183,8 @@ function addBand(colour) {
 }
 function emptyJar() { const jar = tools.blender.querySelector(".inside"); jar.classList.remove("on"); jar.querySelector(".bands").replaceChildren(); jar.querySelector(".batter").style.opacity = 0; }
 // What lies on the tray: the dough (small until it is rolled), and what is spread on it.
-function trayFood(k, grow = 1) {
-  const food = tools.tray.querySelector(".food");
+function trayFood(k, grow = 1, t = tools.tray) {
+  const food = t.querySelector(".food");
   food.hidden = false; food.querySelector("img").src = img(k); food.style.setProperty("--grow", grow);
 }
 const OLIVES = [[34, 30], [62, 26], [48, 50], [28, 58], [70, 56], [44, 74], [64, 76], [50, 22]];
@@ -207,7 +207,11 @@ function setupTools(r) {
     const el = tools[k] = makeThing(k, { ...TOOLS[k], ...r.at?.[k] });
     if (k === "bowl") el.insertAdjacentHTML("beforeend", `<div class="inside"><div class="swirl"></div><div class="batter"></div></div>`);
     if (k === "pan") el.insertAdjacentHTML("beforeend", `<div class="food" hidden><img alt=""></div><div class="bubbles layer"></div>`);
-    if (k === "tray") el.insertAdjacentHTML("beforeend", `<div class="food tray-food" hidden><img alt=""><div class="layers"></div></div><div class="balls layer"></div>`);
+    if (k === "cup") el.insertAdjacentHTML("beforeend", `<div class="inside"><div class="swirl"></div><div class="batter"></div></div>`);
+    if (k === "machine") el.insertAdjacentHTML("beforeend", `<div class="stream"></div>`);
+    if (k === "juicer") el.insertAdjacentHTML("beforeend", `<div class="juice batter"></div><img class="half swirl" alt="" hidden>`);
+    if (k === "glass") el.insertAdjacentHTML("beforeend", `<div class="inside jar"><div class="batter"></div></div>`);
+    if (k === "tray" || k === "tin") el.insertAdjacentHTML("beforeend", `<div class="food tray-food" hidden><img alt=""><div class="layers"></div></div><div class="balls layer"></div>`);
     if (k === "blender") el.insertAdjacentHTML("beforeend", `<div class="inside jar"><div class="bands"></div><div class="batter"></div></div>`);
   }
   oven = null;
@@ -254,7 +258,7 @@ async function runStep() {
   const k = step.icon || step.item || step.from || step.at;
   bubble(k);
   ({ add: stepAdd, stir: stepStir, pour: stepMove, move: stepMove, wait: stepWait, flip: stepFlip, cut: stepCut, roll: stepRoll,
-    drop: stepDrop, oven: stepOven, bake: stepBake, blend: stepBlend })[step.do](step);
+    drop: stepDrop, oven: stepOven, bake: stepBake, blend: stepBlend, place: stepPlace })[step.do](step);
   say(step.say);
 }
 async function stepDone(cx, cy) {
@@ -306,8 +310,11 @@ function land(step, target, el) {
   } else {
     el.classList.add("gone"); put(el, +target.dataset.x, +target.dataset.y - 8);
     if (step.to === "bowl") step.specks ? speckle(step.specks) : fillBowl(step.blob);
+    else if (step.to === "cup") { if (step.specks) speckle(step.specks, target); if (step.foam) target.querySelector(".batter").style.background = step.foam; }
     else if (step.to === "blender") addBand(step.blob);
-    else if (step.to === "tray") { if (step.food) trayFood(step.food, .55); if (step.layer) addLayer(step.layer); }
+    else if (step.to === "juicer") { const h = target.querySelector(".half"); h.hidden = false; h.src = img(step.food); h.style.opacity = 1; }
+    else if (step.to === "pan") { const food = target.querySelector(".food"); food.hidden = false; food.className = "food raw"; food.querySelector("img").src = img(step.food); }
+    else if (step.to === "tray" || step.to === "tin") { if (step.food) trayFood(step.food, .55, target); if (step.layer) addLayer(step.layer); }
   }
   sfx(step.sfx || "pop", .55);
 }
@@ -415,7 +422,7 @@ function stepDrop(step) {
     if (near([x, y])) [x, y] = SLOTS.find(s => !near(s)) || [x, y];
     const b = document.createElement("img");
     b.className = "ball"; b.src = img(step.ball); b.alt = ""; b.dataset.x = x; b.dataset.y = y;
-    b.style.cssText = `left:${x}%;top:${y}%`;
+    b.style.cssText = `left:${x}%;top:${y}%` + (step.ballW ? `;width:${step.ballW}%` : "");
     balls.append(b);
     b.animate([{ scale: .3 }, { scale: 1.2, offset: .6 }, { scale: 1 }], { duration: 300 });
     sfx("pop", .5); n++;
@@ -462,9 +469,10 @@ async function stepBake(step) {
   await wait(step.ms);
   oven.classList.remove("on"); setSizzle(false);
   sfx("door", .5);
-  tray.querySelectorAll(".ball").forEach(b => b.classList.add("baked"));
+  tray.querySelectorAll(".ball").forEach(b => { if (step.ballSwap) b.src = img(step.ballSwap); else b.classList.add("baked"); });
   if (step.swap) {
     const food = tray.querySelector(".food");
+    food.classList.remove("raw");
     food.querySelector(".layers").replaceChildren(); food.querySelector("img").src = img(step.swap); food.style.setProperty("--grow", 1);
   }
   tray.classList.remove("gone"); goHome(tray);
@@ -473,23 +481,25 @@ async function stepBake(step) {
 }
 
 // Blend: hold the blender down and it whirrs; the layers turn into one smooth shake.
+// The coffee machine works the same way, filling the cup under its spout (`fill`).
 function stepBlend(step) {
-  const bl = tools[step.at], jar = bl.querySelector(".inside"), batter = jar.querySelector(".batter");
+  const bl = tools[step.at], jar = (step.fill ? tools[step.fill] : bl).querySelector(".inside"), batter = jar.querySelector(".batter");
   batter.style.background = step.color;
-  addHint(bl, "tap", "left:30%;top:58%;width:40%;aspect-ratio:1");
+  if (step.fill) jar.classList.add("on");
+  addHint(bl, "tap", step.hint || "left:30%;top:58%;width:40%;aspect-ratio:1");
   bl.classList.add("target");
   let held = 0, t0 = 0, timer = 0, finished = false;
-  const stop = () => { clearInterval(timer); bl.classList.remove("whirl"); setSizzle(false); };
+  const stop = () => { clearInterval(timer); bl.classList.remove("whirl", "pouring"); setSizzle(false); };
   const finish = () => {
     if (finished) return;
-    finished = true; stop(); batter.style.opacity = 1; jar.querySelector(".bands").replaceChildren();
+    finished = true; stop(); batter.style.opacity = 1; jar.querySelector(".bands")?.replaceChildren();
     bl.querySelector(".hint")?.remove(); bl.classList.remove("target"); bl.onpointerdown = null;
     stepDone(...centre(bl));
   };
   bl.onpointerdown = e => {
     if (busy || finished) return;
     e.preventDefault(); bl.querySelector(".hint")?.remove(); bl.setPointerCapture(e.pointerId);
-    bl.classList.add("whirl"); setSizzle(true, 520, .08);
+    bl.classList.add(step.fill ? "pouring" : "whirl"); setSizzle(true, step.fill ? 900 : 520, step.fill ? .05 : .08);
     t0 = performance.now();
     timer = setInterval(() => {
       const now = performance.now(); held += now - t0; t0 = now;
@@ -510,13 +520,14 @@ function stepBlend(step) {
 }
 
 // Stir: round and round on the bowl. The blobs turn with the finger and melt into batter.
+// At the juicer the same circles turn the orange half on the cone, and the juice rises in the bowl under it.
 function stepStir(step) {
-  const bowl = tools.bowl, swirl = bowl.querySelector(".swirl"), batter = bowl.querySelector(".batter");
+  const bowl = tools[step.at], swirl = bowl.querySelector(".swirl"), batter = bowl.querySelector(".batter");
   batter.style.background = step.batter || "transparent";
   const whisk = document.createElement("img");
   whisk.className = "whisk"; whisk.src = img("whisk"); whisk.alt = "";
   whisk.style.cssText = "left:50%;top:24%";
-  bowl.append(whisk);
+  if (step.whisk !== false) bowl.append(whisk);
   const hint = document.createElement("div");
   hint.className = "hint round"; hint.style.cssText = "left:14%;top:-6%;width:72%;height:44%";
   hint.innerHTML = `<svg viewBox="0 0 100 60" width="100%" height="100%"><path d="M50 6a44 24 0 1 1-38 12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 8"/><path d="m4 10 8 9 10-6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -528,6 +539,7 @@ function stepStir(step) {
     const p = Math.min(1, total / need);
     swirl.style.rotate = total * 57.3 + "deg";
     batter.style.opacity = p;
+    if (step.whisk === false) swirl.style.opacity = 1 - p * .55;
     if (p >= 1 && !finished) { finished = true; whisk.remove(); hint.remove(); bowl.classList.remove("target"); bowl.onpointerdown = null; stepDone(...centre(bowl)); }
   };
   bowl.onpointerdown = e => {
@@ -562,17 +574,26 @@ function stepMove(step) {
     if (busy) return;
     busy = true; undrag(from); from.classList.remove("twinkle"); to.classList.remove("target");
     if (step.do === "pour") {
-      const pic = from.querySelector(".pic"), jar = from === tools.blender;
-      // The blender tips its spout over the glass from the right; the bowl tips over the pan.
-      put(from, +to.dataset.x + (jar ? 9 : -4), +to.dataset.y - (jar ? 12 : 9));
+      const pic = from.querySelector(".pic"), jar = from === tools.blender, juicer = from === tools.juicer;
+      // The blender tips its spout over the glass from the right, the juicer from the right with its spout to the left;
+      // the bowl tips over the pan.
+      put(from, +to.dataset.x + (jar ? 9 : juicer ? 6 : -4), +to.dataset.y - (jar ? 12 : juicer ? 11 : 9));
       pic.animate([{ rotate: "0deg" }, { rotate: "-55deg", offset: .4 }, { rotate: "-55deg", offset: .75 }, { rotate: "0deg" }], { duration: 1300, easing: "ease-in-out" });
       sfx("splash", .5);
       setTimeout(() => {
-        jar ? emptyJar() : emptyBowl(); goHome(from);
+        if (jar) emptyJar();
+        else if (juicer) { from.querySelector(".juice").style.opacity = 0; from.querySelector(".half").hidden = true; }
+        else emptyBowl();
+        goHome(from);
         if (step.serve) becomeDish(to);
-        else {
+        else if (step.color) {
+          // Juice into the glass.
+          const inside = to.querySelector(".inside"), b = inside.querySelector(".batter");
+          inside.classList.add("on"); b.style.background = step.color; b.style.opacity = 1;
+        } else {
           const food = to.querySelector(".food");
-          food.hidden = false; food.className = "food raw"; food.querySelector("img").src = img(step.food);
+          food.hidden = false; food.classList.remove("flip"); food.classList.add("raw"); food.style.setProperty("--grow", 1);
+          food.querySelector("img").src = img(step.food);
         }
         stepDone(...centre(to));
       }, 1300);
@@ -581,7 +602,8 @@ function stepMove(step) {
       const food = from.querySelector(".food"); if (food) food.hidden = true;
       from.querySelector(".balls")?.replaceChildren();
       if (from === tools.bowl) emptyBowl();
-      goHome(from);
+      // The cup itself is the dish: it is carried to the plate and becomes the coffee on its saucer.
+      if (from === tools.cup) from.classList.add("gone"); else goHome(from);
       becomeDish(to);
       stepDone(...centre(to));
     }
@@ -594,6 +616,22 @@ function stepMove(step) {
   });
   current.cheat = done;
   idle(() => from.classList.add("twinkle"));
+}
+
+// Carry one thing to its spot on another (the cup under the coffee machine's spout); it stays there.
+function stepPlace(step) {
+  const from = tools[step.from], to = tools[step.to];
+  from.classList.add("twinkle"); to.classList.add("target");
+  const done = () => {
+    if (busy) return;
+    busy = true; undrag(from); from.classList.remove("twinkle"); to.classList.remove("target");
+    from.dataset.hx = step.spot.x; from.dataset.hy = step.spot.y; from.classList.add("placed");
+    goHome(from); sfx("click", .5);
+    setTimeout(() => { busy = false; stepDone(...centre(from)); }, 380);
+  };
+  draggable(from, (cx, cy) => { if (over(to, cx, cy, .1)) { done(); return true; } return false; });
+  current.cheat = done;
+  idle(() => { from.classList.add("twinkle"); to.classList.add("target"); });
 }
 
 // Watch it cook: it sizzles, steams, bubbles, and turns golden.
