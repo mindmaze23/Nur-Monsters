@@ -125,7 +125,7 @@ function setEngine(speed, on) {
 }
 // Spoken lines, for when they are recorded: media/race/NAME.mp3. Add a line's name here once its file is in place;
 // until then it is skipped without a sound. The list of lines is in the design doc ("Voice lines to record").
-const VOICES = new Set(["s-menu", "s-easy", "s-gas", "s-carrot", "s-fig", "s-ant", "s-pipe", "s-medal"]);
+const VOICES = new Set(["g-ready", "g-lap", "g-last", "g-drop", "g-sun", "g-win", "g-kidwin", "g-thirsty", "s-menu", "s-easy", "s-gas", "s-carrot", "s-fig", "s-ant", "s-pipe", "s-medal"]);
 let speaking = null;
 function voice(name) {
   if (muted || !VOICES.has(name)) return;
@@ -999,7 +999,7 @@ function finish() {
     $("#hint").hidden = true;
     setEngine(0, false);
     voice(place === 1 ? "g-kidwin" : "g-thirsty");
-    if (better) setTimeout(() => voice("s-medal"), 2400);
+    if (better) setTimeout(() => voice("s-medal"), 3800);
   }, 2600);
 }
 $("#againBtn").addEventListener("click", () => { unlockAudio(); SOUND.beep(); placeOnGrid(); pose(0); snapCamera(); countdown(); });
