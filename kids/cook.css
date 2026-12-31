@@ -94,6 +94,7 @@ button { font: inherit; cursor: pointer; }
 /* The knife on the board and the rolling pin on the tray follow the finger. */
 .thing.onboard { z-index: 3; }
 .thing.above { z-index: 4; pointer-events: none; }
+.thing.above .grab { position: absolute; left: -15%; right: -15%; top: -75%; bottom: -5%; pointer-events: auto; touch-action: none; cursor: grab; }
 .knife { position: absolute; top: -24%; width: 64%; translate: -50% 0; rotate: -16deg; pointer-events: none; filter: drop-shadow(0 3px 2px #0004); }
 .pin { position: absolute; top: 46%; width: 72%; translate: -50% -50%; pointer-events: none; filter: drop-shadow(0 4px 3px #0004); }
 /* The oven drawn in the kitchen: it glows when the tray should go in, then burns and counts down. */

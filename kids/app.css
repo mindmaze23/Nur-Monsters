@@ -597,3 +597,5 @@ body.video-on #app > :not(#videoBox) { visibility: hidden; }
 /* The bedtime pouf corner, laid on the living room in front of the bookshelf. */
 .scene-prop { position: absolute; pointer-events: none; filter: drop-shadow(0 6px 8px #0005); }
 .scene > img.poufs-prop { left: 72%; top: 67.5%; width: 18.5%; height: auto; }
+/* Garbonit's sock drawer on the living-room floor, the way into her messy-room game (tidy.html). */
+.scene > img.drawer-prop { left: 17.5%; top: 73%; width: 10%; height: auto; }

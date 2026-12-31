@@ -359,7 +359,10 @@ function stepCut(step) {
   above.className = "thing above"; above.style.cssText = board.style.cssText;
   const knife = document.createElement("img");
   knife.className = "knife"; knife.src = img("knife"); knife.alt = ""; knife.style.left = "50%";
-  above.append(knife); items.append(above);
+  // The finger can grab the knife itself, the arrow above it, or the board below: one see-through zone covers all three.
+  const grab = document.createElement("div");
+  grab.className = "grab";
+  above.append(grab, knife); items.append(above);
   addHint(board, "side", "left:15%;top:-55%;width:70%;height:40%", SIDE_HINT);
   board.classList.add("target");
   let travel = 0, half = false, finished = false;
@@ -369,13 +372,13 @@ function stepCut(step) {
     if (finished) return;
     finished = true; clearTimeout(idleTimer);
     above.remove(); board.querySelector(".hint")?.remove(); board.classList.remove("target");
-    board.onpointerdown = null; fruit.onpointerdown = null; board.holding = null;
+    board.onpointerdown = null; fruit.onpointerdown = null; grab.onpointerdown = null; board.holding = null;
     if (!half) slice();
     busy = true;
     fruit.classList.add("home"); put(fruit, +into.dataset.x, +into.dataset.y - +into.dataset.h * .75);
     setTimeout(() => { fruit.classList.add("gone"); addPiece(step.slices); sfx("pop", .5); busy = false; stepDone(...centre(into)); }, 420);
   };
-  backAndForth(board, [board, fruit], (d, x) => {
+  backAndForth(board, [board, fruit, grab], (d, x) => {
     if (finished) return;
     travel += d; knife.style.left = x + "%";
     if (!half && travel > need / 2) slice();
