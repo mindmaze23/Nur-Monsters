@@ -20,8 +20,10 @@ SR = 16000
 CUTS = {
     "02": (0.77, 1.33), "04": (0.65, 1.39), "08": (0.75, 1.34), "10": (0.79, 1.52), "12": (0.80, 1.53), "13": (0.79, 1.57),
     "14": (0.71, 1.22), "19": (0.69, 1.23), "21": (0.89, 1.65), "24": (0.76, 1.43), "27": (0.74, 1.44), "30": (0.86, 1.38),
-    "32": (0.75, 1.45), "36": (0.79, 1.58), "43": (0.75, 1.33), "45": (0.95, 1.73),
+    "32": (0.75, 1.45), "36": (0.79, 1.58), "41": (0.0, 0.83), "43": (0.75, 1.33), "45": (0.95, 1.73),
 }
+# Recorded for the shout itself: in the notebook this name comes out wrong ("Karchón" is read "kar-tch-on").
+SOURCES = {"41": "tools/hide/41.mp3"}
 LOUD = 0.2   # every shout gets the same average level
 
 
@@ -67,7 +69,7 @@ if __name__ == "__main__":
     for nn in sys.argv[1:] or sorted(names):
         start, end = CUTS.get(nn) or find(m, nn, cues[nn]["pieces"][0][1])
         long, out = end - start, f"media/hide/{nn}.mp3"
-        a = decode_audio(f"media/write/{nn}.mp3", sampling_rate=44100)[int(start * 44100):int(end * 44100)].copy()
+        a = decode_audio(SOURCES.get(nn, f"media/write/{nn}.mp3"), sampling_rate=44100)[int(start * 44100):int(end * 44100)].copy()
         a[:220] *= np.linspace(0, 1, 220)
         a[-1764:] *= np.linspace(1, 0, 1764)
         a = np.tanh(a * LOUD / np.sqrt((a ** 2).mean())) * 0.95   # a soft ceiling, so the loud moments do not crackle
