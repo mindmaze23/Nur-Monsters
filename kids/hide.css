@@ -98,9 +98,6 @@ button { font: inherit; cursor: pointer; }
 @keyframes card-in { from { scale: .6; opacity: 0; } }
 .card h1 { margin: 0 0 6px; font-size: clamp(32px, 6vmin, 48px); }
 .sub { margin: 0 0 14px; font-size: clamp(18px, 3vmin, 24px); }
-.kids { display: flex; justify-content: center; gap: 18px; margin-bottom: 16px; }
-.kids img { height: clamp(110px, 22vmin, 170px); animation: breathe 2.4s ease-in-out infinite; }
-.kids img + img { animation-delay: -1.2s; }
 .big-btn {
   display: inline-block; padding: 14px 34px; border-radius: 40px; border: 4px solid var(--wood); background: var(--lamp); color: var(--wood);
   font-size: clamp(24px, 4.2vmin, 32px); font-weight: 700; text-decoration: none; box-shadow: 0 6px 0 var(--wood);
@@ -119,14 +116,38 @@ button { font: inherit; cursor: pointer; }
   .chip { font-size: 26px; }
   .sunbar { top: calc(84px + var(--safe-t)); width: 70vw; }
 }
-@media (prefers-reduced-motion: reduce) { .fan, .kids img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fan { animation: none; } }
+
+/* Who plays, and the table of records: a column for each brother. */
+.who { margin: 0 0 8px; font-size: clamp(20px, 3.4vmin, 28px); font-weight: 700; }
+.pick-row { display: flex; justify-content: center; gap: 16px; margin-bottom: 14px; }
+.hero { padding: 8px 20px 10px; border-radius: 26px; border: 4px solid var(--wood); background: var(--lamp); color: var(--wood); box-shadow: 0 6px 0 var(--wood); font-size: clamp(22px, 4vmin, 30px); font-weight: 700; }
+.hero:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--wood); }
+.hero img { display: block; height: clamp(84px, 20vmin, 150px); margin: 0 auto 4px; }
+.table { display: flex; justify-content: center; gap: 12px; margin: 0 0 12px; }
+.table .col { flex: 0 1 190px; padding: 6px 12px 8px; border-radius: 18px; border: 3px solid #6b4a2e55; background: #fff; font-size: clamp(17px, 2.8vmin, 22px); }
+.table .col.me { border-color: var(--wood); }
+.table ol { margin: 0; padding: 0; list-style: none; }
+.table li { display: flex; justify-content: center; gap: 10px; border-radius: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.table li i { font-style: normal; }
+.old { margin: -4px 0 0; font-size: 16px; opacity: .8; }
+.table li.new { background: var(--lamp); animation: bump .6s ease-out 3; }
 
 /* ---------- a phone held sideways (see phone.css) ---------- */
 @media (max-height: 500px) and (orientation: landscape) {
-  .kids { margin-bottom: 8px; }
-  .kids img { height: 30dvh; }
+  .overlay > .card { width: 640px; }
+  .who { margin-bottom: 4px; font-size: 19px; }
+  .pick-row { margin-bottom: 9px; }
+  .hero { padding: 3px 18px 4px; font-size: 19px; border-width: 3px; box-shadow: 0 4px 0 var(--wood); }
+  .hero img { height: 20dvh; margin-bottom: 0; }
+  .table { margin-bottom: 8px; }
+  .table .col { flex-basis: 230px; padding: 3px 10px 5px; font-size: 17px; }
+  .table ol { display: flex; justify-content: center; gap: 12px; }
+  .table li { gap: 3px; padding: 0 4px; }
+  .old { margin: 0; font-size: 14px; }
   .chip { top: 10px; left: max(10px, env(safe-area-inset-left)); padding: 3px 14px; font-size: 23px; }
   .sunbar { top: 20px; height: 12px; }
   .sun { width: 34px; height: 34px; }
-  .stars { font-size: 48px; margin-bottom: 2px; }
+  .done-row { margin-top: 2px; }
+  .stars { font-size: 42px; margin-bottom: 2px; }
 }
