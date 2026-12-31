@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kids/book.css?v=5">
+<link rel="stylesheet" href="kids/book.css?v=6">
 <link rel="stylesheet" href="kids/phone.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="kids/assets/icon-192.png">
@@ -49,6 +49,7 @@
 </main>
 
 <div id="viewer" class="viewer" hidden>
+  <button class="knob print" id="viewerPrint" aria-label="להדפיס את הציור" hidden><svg viewBox="0 0 48 48"><path d="M14 18V6h20v12M14 34H8V18h32v16h-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M14 28h20v14H14z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></button>
   <button class="knob close" id="viewerClose" aria-label="סגירה"><svg viewBox="0 0 48 48"><path d="m13 13 22 22m0-22L13 35" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
   <img id="viewerImg" alt="">
   <video id="viewerVideo" controls playsinline></video>
@@ -61,7 +62,7 @@
 <div id="printAsk" class="viewer print-ask" hidden>
   <div class="ask-card">
     <img id="askImg" alt="דף הצביעה">
-    <p>רוצים להדפיס את דף הצביעה הזה?</p>
+    <p id="askText">רוצים להדפיס את דף הצביעה הזה?</p>
     <div class="ask-row">
       <button class="btn" id="askYes">כן, להדפיס</button>
       <button class="btn" id="askNo">לא עכשיו</button>
@@ -72,7 +73,8 @@
 <script src="kids/letters.js"></script>
 <script src="media/write/cues.js?v=2"></script>
 <script src="kids/notebook.js"></script>
-<script src="kids/book.js?v=6"></script>
+<script src="kids/printer.js?v=1"></script>
+<script src="kids/book.js?v=7"></script>
 <script src="kids/phone.js?v=1"></script>
 </body>
 </html>

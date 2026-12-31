@@ -364,6 +364,16 @@ html[dir="rtl"] .enc-glow { left: 70%; }
 .video-box video { width: min(92vw, 900px); max-height: 80dvh; border-radius: 18px; background: #000; box-shadow: 0 20px 40px #000a; }
 .close-corner { position: absolute; top: 18px; left: 18px; z-index: 5; }   /* the right corner is the mute button's */
 #viewer img { max-width: 90vw; max-height: 80dvh; border-radius: 12px; background: #fff; box-shadow: 0 20px 40px #000a; }
+.viewer-print { position: absolute; top: 106px; left: 18px; z-index: 5; }   /* under the close button */
+/* the question before printing, above the drawing viewer */
+.print-ask { z-index: 12; }
+.print-ask .ask-card {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  max-width: 92vw; padding: 18px 22px; border-radius: 22px; background: #fff8ec; box-shadow: 0 20px 40px #000a;
+}
+.print-ask .ask-card img { max-width: 80vw; max-height: 58dvh; object-fit: contain; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px #0003; }
+.print-ask .ask-card p { margin: 0; color: #4a2f1a; font-weight: 700; font-size: clamp(20px, 3.6vmin, 30px); text-align: center; }
+.print-ask .ask-row { display: flex; gap: 22px; }
 
 /* ---------- album ---------- */
 .album-head {

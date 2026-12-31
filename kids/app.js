@@ -595,6 +595,7 @@ function closeOverlays() {
   if (!$("#videoBox").hidden) $("#videoClose").click();
   $("#encounter").hidden = true;
   $("#viewer").hidden = true;
+  $("#printAsk").hidden = true;
   $("#parents").hidden = true;
 }
 
@@ -683,7 +684,7 @@ function renderAlbum() {
       const s = document.createElement("button");
       s.className = "slot art";
       s.innerHTML = `<img src="${a.data}" alt="ציור">`;
-      s.addEventListener("click", () => { $("#viewerImg").src = a.data; $("#viewer").hidden = false; });
+      s.addEventListener("click", () => { viewerArt = a; $("#viewerImg").src = a.data; $("#viewer").hidden = false; });
       grid.append(s);
     }
     return;
@@ -702,6 +703,27 @@ function renderAlbum() {
   }
 }
 $("#viewerClose").addEventListener("click", () => { $("#viewer").hidden = true; });
+let viewerArt = null;   // the drawing open in the viewer ("הציורים שלי" in the album)
+$("#viewerPrint").addEventListener("click", () => { if (viewerArt) askPrint(viewerArt.data, viewerArt.m); });
+
+/* ---------------- printing a drawing ---------------- */
+// First the drawing and the question, on screen and aloud; then it is printed alone on an A4 sheet (kids/printer.js),
+// with no name, and with the monster's QR code at the foot when it is a monster the child colored. It is printed in
+// its colors: a black-and-white printer turns them into greys by itself.
+let printing = null;
+function askPrint(data, monster) {
+  printing = { art: data, monster: monster || 0 };
+  $("#askImg").src = data;
+  $("#printAsk").hidden = false;
+  Sound.play(`kids/assets/voice/print_art.mp3${AUDIO_V}`);
+}
+$("#askYes").addEventListener("click", () => {
+  Sound.stopVoice();
+  Sound.sfx("tap");
+  $("#printAsk").hidden = true;
+  if (printing) printSheet(printing);
+});
+$("#askNo").addEventListener("click", () => { Sound.stopVoice(); Sound.sfx("tap"); $("#printAsk").hidden = true; });
 
 /* ---------------- party ---------------- */
 function showParty() {
@@ -740,7 +762,7 @@ $("#tvBtn").addEventListener("click", () => playVideo(pick(GROUP_CLIPS)));
 
 /* ---------------- coloring ---------------- */
 const COLORS = ["#ff5a6e", "#ff9a3c", "#ffd23f", "#8ad94b", "#2fbf71", "#3cc8e8", "#3d7bf0", "#8b5cf6", "#ff7eb6", "#a8572c", "#ffffff", "#3b2a1e"];
-let colorSel = COLORS[0], colorUndo = [];
+let colorSel = COLORS[0], colorUndo = [], colorDirty = false;   // dirty: changed since it was last kept
 const cc = $("#colorCanvas"), cctx = cc.getContext("2d", { willReadFrequently: true });
 function buildPalette(el, onPick, colors) {
   el.innerHTML = "";
@@ -783,6 +805,7 @@ function openColoring(m) {
   buildPalette($("#colorPalette"), c => { colorSel = c; }, COLORS);
   colorSel = COLORS[0];
   colorUndo = [];
+  colorDirty = true;
   const img = new Image();
   img.onload = () => {
     cc.width = img.naturalWidth; cc.height = img.naturalHeight;
@@ -831,28 +854,39 @@ cc.addEventListener("pointerdown", e => {
   if (x < 0 || y < 0 || x >= cc.width || y >= cc.height) return;
   const before = cctx.getImageData(0, 0, cc.width, cc.height);
   if (!floodFill(x, y, hexRgb(colorSel))) return;
+  colorDirty = true;
   colorUndo.push(before);
   if (colorUndo.length > 12) colorUndo.shift();
   Sound.sfx("splash", .5);
 });
-$("#colorUndo").addEventListener("click", () => { const d = colorUndo.pop(); if (d) { cctx.putImageData(d, 0, 0); Sound.sfx("tap"); } });
+$("#colorUndo").addEventListener("click", () => { const d = colorUndo.pop(); if (d) { cctx.putImageData(d, 0, 0); colorDirty = true; Sound.sfx("tap"); } });
 $("#colorClose").addEventListener("click", () => { Sound.sfx("tap"); go("living"); });
 $("#colorBack").addEventListener("click", () => { Sound.sfx("tap"); go("color"); });
+// Printing from the studio keeps the drawing too, once (pressing "done" after it does not keep a second copy),
+// and prints the canvas at its full size.
+$("#colorPrint").addEventListener("click", () => {
+  Sound.sfx("tap");
+  if (colorDirty) { saveArt(cc, "color"); colorDirty = false; }
+  askPrint(cc.toDataURL("image/jpeg", .92), +cc.dataset.id);
+});
 $("#colorDone").addEventListener("click", async () => {
-  saveArt(cc, "color");
+  if (colorDirty) saveArt(cc, "color");
+  colorDirty = false;
   Sound.sfx("sparkle");
   confetti(40);
   await Sound.say("color_done");
 });
 
 function saveArt(canvas, type) {
-  const max = 640, s = Math.min(1, max / Math.max(canvas.width, canvas.height));
+  // Kept big enough to print on an A4 sheet; twelve of these still fit easily in localStorage.
+  const max = 1024, s = Math.min(1, max / Math.max(canvas.width, canvas.height));
   const c = document.createElement("canvas");
   c.width = Math.round(canvas.width * s); c.height = Math.round(canvas.height * s);
   const x = c.getContext("2d");
   x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
   x.drawImage(canvas, 0, 0, c.width, c.height);
-  S.art.push({ type, data: c.toDataURL("image/jpeg", .72), at: Date.now() });
+  // A colored page remembers its monster, so a print of it carries that monster's QR code.
+  S.art.push({ type, ...(type === "color" ? { m: +canvas.dataset.id } : {}), data: c.toDataURL("image/jpeg", .72), at: Date.now() });
   while (S.art.length > 12) S.art.shift();
   save();
 }

@@ -195,6 +195,8 @@ button { cursor: pointer; }
 .viewer { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #120a04ee; padding: 70px 16px 20px; }
 .viewer img, .viewer video { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 10px 30px #000; background: #000; }
 .viewer .close { position: fixed; top: calc(12px + var(--safe-t)); left: 12px; }
+.viewer .print { position: fixed; top: calc(76px + var(--safe-t)); left: 12px; }   /* under the close knob */
+.viewer .print[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .leaf, .cover { transition-duration: .01ms !important; }

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kids/app.css?v=7">
+<link rel="stylesheet" href="kids/app.css?v=8">
 <link rel="stylesheet" href="kids/phone.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="kids/assets/icon-192.png">
@@ -136,6 +136,7 @@
       <div class="studio-tools">
         <button class="round-btn" id="colorUndo" aria-label="ביטול"><svg viewBox="0 0 48 48"><use href="#i-undo"/></svg></button>
         <button class="round-btn" id="colorBack" aria-label="ציור אחר"><svg viewBox="0 0 48 48"><use href="#i-grid"/></svg></button>
+        <button class="round-btn" id="colorPrint" aria-label="להדפיס את הציור"><svg viewBox="0 0 48 48"><use href="#i-print"/></svg></button>
         <button class="round-btn go" id="colorDone" aria-label="סיימתי"><svg viewBox="0 0 48 48"><use href="#i-check"/></svg></button>
       </div>
     </div>
@@ -202,6 +203,19 @@
   <div id="viewer" class="overlay" hidden>
     <img id="viewerImg" alt="ציור שלי">
     <button class="round-btn close-corner" id="viewerClose" aria-label="סגירה"><svg viewBox="0 0 48 48"><use href="#i-close"/></svg></button>
+    <button class="round-btn viewer-print" id="viewerPrint" aria-label="להדפיס את הציור"><svg viewBox="0 0 48 48"><use href="#i-print"/></svg></button>
+  </div>
+
+  <!-- Before printing a drawing: the drawing itself and the question, on screen and spoken (kids/printer.js prints). -->
+  <div id="printAsk" class="overlay print-ask" hidden>
+    <div class="ask-card" role="dialog" aria-labelledby="askText">
+      <img id="askImg" alt="הציור">
+      <p id="askText">רוצים להדפיס את הציור הזה?</p>
+      <div class="ask-row">
+        <button class="round-btn go" id="askYes" aria-label="כן, להדפיס"><svg viewBox="0 0 48 48"><use href="#i-print"/></svg></button>
+        <button class="round-btn" id="askNo" aria-label="לא עכשיו"><svg viewBox="0 0 48 48"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
   </div>
 
   <div id="parents" class="overlay parents" hidden>
@@ -255,6 +269,7 @@
     <symbol id="i-undo" viewBox="0 0 48 48"><path d="M17 12 8 21l9 9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21h18a11 11 0 0 1 0 22h-6" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></symbol>
     <symbol id="i-restart" viewBox="0 0 48 48"><path d="M38 24a14 14 0 1 1-4.1-9.9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M35 6v9h-9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-exit" viewBox="0 0 48 48"><path d="M20 42H11a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M19 24h22m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-print" viewBox="0 0 48 48"><path d="M14 18V6h20v12M14 34H8V18h32v16h-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M14 28h20v14H14z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
     <symbol id="i-trash" viewBox="0 0 48 48"><path d="M9 13h30M19 13V8h10v5M13 13l2 27h18l2-27" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-grid" viewBox="0 0 48 48"><rect x="8" y="8" width="13" height="13" rx="3" fill="currentColor"/><rect x="27" y="8" width="13" height="13" rx="3" fill="currentColor"/><rect x="8" y="27" width="13" height="13" rx="3" fill="currentColor"/><rect x="27" y="27" width="13" height="13" rx="3" fill="currentColor"/></symbol>
     <symbol id="i-eye" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#fff" stroke="currentColor" stroke-width="3.5"/><circle cx="27" cy="26" r="7" fill="currentColor"/><circle cx="29" cy="23" r="2.2" fill="#fff"/></symbol>
@@ -271,7 +286,8 @@
 <script src="monster-stories.js?v=2"></script>
 <script src="kids/data.js?v=2"></script>
 <script src="media/ar/monsters.js?v=2"></script>
-<script src="kids/app.js?v=4"></script>
+<script src="kids/printer.js?v=1"></script>
+<script src="kids/app.js?v=5"></script>
 <script src="kids/phone.js?v=1"></script>
 </body>
 </html>

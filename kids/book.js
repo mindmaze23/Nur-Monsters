@@ -145,10 +145,11 @@ function tidyBox() {
     ${rounds ? `<p class="tidy-count">החדר סודר ${rounds === 1 ? "פעם אחת" : `${rounds} פעמים`}</p>` : ""}
   </div>`;
 }
+const myArt = [...(app.art || [])].reverse().slice(0, 9);   // newest first, as the page shows them
 function artPage() {
-  const art = [...(app.art || [])].reverse().slice(0, 9);
+  const art = myArt;
   return `<div class="pg toc"><h2>הציורים שלי</h2>${art.length
-    ? `<div class="art-grid">${art.map(a => `<button data-img="${a.data}"><img src="${a.data}" alt="ציור"></button>`).join("")}</div>`
+    ? `<div class="art-grid">${art.map((a, i) => `<button data-art="${i}"><img src="${a.data}" alt="ציור"></button>`).join("")}</div>`
     : `<p class="empty-note">עוד אין כאן ציורים.<br>ציור שמציירים בפינת הציור נשמר בדף הזה.</p>`}</div>`;
 }
 // The last page: a new drawing of Nur's goes to a private upload page on claude.ai (tools/new-monster/upload.html);
@@ -294,37 +295,39 @@ book.addEventListener("click", e => {
   else if (d.write) { stopVoice(); Notebook.open(MONSTERS.find(m => m.id === +d.write), asset(+d.write, "sticker.webp"), muted); }
   else if (d.print) printColoring(+d.print);
   else if (d.img) openViewer(d.img);
+  else if (d.art) openViewer(myArt[+d.art].data, null, myArt[+d.art]);
   else if (d.video) openViewer(null, `media/video/${d.video}.mp4`);
 });
-// Printing a coloring page: first the page is shown and the question asked, on screen and aloud; then it is printed
-// alone on an A4 sheet, with the monster's QR code at the foot (scanning it brings the monster up in AR).
-function printColoring(id) {
-  printId = id;
-  $("#askImg").src = asset(id, "coloring.webp");
+// Printing: first the sheet is shown and the question asked, on screen and aloud; then it is printed alone on an A4
+// sheet (kids/printer.js), with the monster's QR code at the foot (scanning it brings the monster up in AR).
+// A coloring page, or a drawing the child colored or drew ("הציורים שלי"), printed in its colors: a black-and-white
+// printer turns them into greys by itself.
+let printWhat = null;
+function askPrint(what, img, text, voice) {
+  printWhat = what;
+  $("#askImg").src = img;
+  $("#askText").textContent = text;
   $("#printAsk").hidden = false;
-  play("kids/assets/voice/print_ask.mp3?v=2", null);
+  play(voice, null);
 }
-let printId = 0;
-// The sheet is printed from its own small page (print.html) in a hidden frame, not from the book itself: printing the
-// whole book page sent jobs the printer silently dropped, while the bare page prints every time.
+function printColoring(id) {
+  askPrint({ monster: id }, asset(id, "coloring.webp"), "רוצים להדפיס את דף הצביעה הזה?", "kids/assets/voice/print_ask.mp3?v=2");
+}
 $("#askYes").addEventListener("click", () => {
   stopVoice();
   $("#printAsk").hidden = true;
-  document.getElementById("printFrame")?.remove();
-  const frame = document.createElement("iframe");
-  frame.id = "printFrame";
-  frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  frame.src = `print.html?m=${pad2(printId)}`;
-  frame.onload = () => frame.contentWindow.printReady.then(() => {
-    frame.contentWindow.focus();
-    frame.contentWindow.print();
-  });
-  document.body.append(frame);
+  printSheet(printWhat);
 });
 $("#askNo").addEventListener("click", () => { stopVoice(); $("#printAsk").hidden = true; });
-function openViewer(img, video) {
+// A drawing of the child's own opens with a print button beside it.
+let viewerArt = null;
+$("#viewerPrint").addEventListener("click", () => {
+  if (viewerArt) askPrint({ monster: viewerArt.m || 0, art: viewerArt.data }, viewerArt.data, "רוצים להדפיס את הציור הזה?", "kids/assets/voice/print_art.mp3?v=1");
+});
+function openViewer(img, video, art = null) {
   stopVoice();
+  viewerArt = art;
+  $("#viewerPrint").hidden = !art;
   $("#viewerImg").hidden = !img; $("#viewerVideo").hidden = !video;
   if (img) $("#viewerImg").src = img;
   if (video) { const v = $("#viewerVideo"); v.src = video; v.muted = muted; v.play().catch(() => {}); }
