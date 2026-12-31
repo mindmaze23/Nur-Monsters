@@ -167,26 +167,31 @@ const pageOf = id => 2 + MONSTERS.findIndex(m => m.id === id) * 2;
 
 /* ---------------- layout ---------------- */
 const book = $("#book"), R = $("#pageR"), L = $("#pageL");
-let spread = true, k = 1, at = 0, busy = false;
+let spread = true, tall = false, k = 1, at = 0, busy = false;
 const RAIL = 104;   // the width of the monsters' rail beside the book
 function layout() {
   const w = innerWidth, h = innerHeight;
-  spread = w > h * 1.05 && w >= 640;
+  // A phone held sideways: two whole pages would be too small to read, so one wide page scrolls up and down.
+  tall = w > h && h <= 500;
+  spread = !tall && w > h * 1.05 && w >= 640;
+  book.classList.toggle("tall", tall);
   book.classList.toggle("single", !spread);
-  const room = { w: w - (spread ? 170 + RAIL : 24), h: h - (spread ? 110 : 190) };
-  book.style.marginRight = spread ? `${RAIL}px` : "";
-  rail.classList.toggle("drawer", !spread);
-  const pageW = Math.min(spread ? room.w / 2 : room.w, room.h * 600 / 840);
+  const room = { w: w - (spread ? 170 + RAIL : tall ? 150 + RAIL : 24), h: h - (spread ? 110 : 190) };
+  book.style.marginRight = spread || tall ? `${RAIL}px` : "";
+  rail.classList.toggle("drawer", !spread && !tall);
+  const pageW = tall ? Math.min(room.w, 640) : Math.min(spread ? room.w / 2 : room.w, room.h * 600 / 840);
+  const coverW = tall ? (h - 24) * 600 / 840 : pageW;
   k = pageW / 600;
   document.documentElement.style.setProperty("--bw", `${pageW * (spread ? 2 : 1)}px`);
-  document.documentElement.style.setProperty("--bh", `${pageW * 840 / 600}px`);
-  document.documentElement.style.setProperty("--cw", `${pageW}px`);
-  document.documentElement.style.setProperty("--ch", `${pageW * 840 / 600}px`);
+  document.documentElement.style.setProperty("--bh", `${tall ? h - 24 : pageW * 840 / 600}px`);
+  document.documentElement.style.setProperty("--ph", `${pageW * 840 / 600}px`);
+  document.documentElement.style.setProperty("--cw", `${coverW}px`);
+  document.documentElement.style.setProperty("--ch", `${coverW * 840 / 600}px`);
   if (spread && at % 2) at -= 1;
   show();
 }
 const sheet = i => (i >= 0 && i < pages.length ? `<div class="paper"></div><div class="sheet" style="transform:scale(${k})">${pages[i](i + 1)}</div>` : `<div class="paper"></div>`);
-function fill(slot, i) { slot.innerHTML = sheet(i); }
+function fill(slot, i) { slot.innerHTML = sheet(i); slot.scrollTop = 0; }
 function show() {
   fill(R, at);
   if (spread) fill(L, at + 1);
@@ -233,7 +238,7 @@ function turn(dir) {
     leaf.className = `leaf ${dir > 0 ? "from-left" : "from-right"}`;
     leaf.innerHTML = `<div class="face front">${sheet(dir > 0 ? at : to)}</div>`;
     book.append(leaf);
-    if (dir > 0) fill(R, to);
+    if (dir > 0) { leaf.firstElementChild.scrollTop = R.scrollTop; fill(R, to); }
   }
   const done = () => {
     if (!leaf.isConnected) return;
@@ -252,7 +257,7 @@ $("#next").addEventListener("click", () => turn(1));
 $("#prev").addEventListener("click", () => turn(-1));
 // The contents knob: on an upright phone it slides the monsters' rail out; otherwise it opens the first pages.
 $("#contents").addEventListener("click", () => {
-  if (!spread) { rail.classList.toggle("out"); return; }
+  if (!spread && !tall) { rail.classList.toggle("out"); return; }
   openBook(); goTo(1);
 });
 addEventListener("keydown", e => {

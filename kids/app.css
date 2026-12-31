@@ -599,3 +599,50 @@ body.video-on #app > :not(#videoBox) { visibility: hidden; }
 .scene > img.poufs-prop { left: 72%; top: 67.5%; width: 18.5%; height: auto; }
 /* Garbonit's sock drawer on the living-room floor, the way into her messy-room game (tidy.html). */
 .scene > img.drawer-prop { left: 17.5%; top: 73%; width: 10%; height: auto; }
+
+/* ---------- a phone held sideways (see phone.css) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* The bar stands at the left side, so the pictures keep the whole height of the screen. */
+  :root { --bar: 0px; --safe-b: 0px; --rail: calc(64px + env(safe-area-inset-left, 0px)); }
+  .bar { inset: 0 auto 0 0; width: var(--rail); height: auto; padding: 0 0 0 env(safe-area-inset-left, 0px); flex-direction: column; gap: 12px; border-top: 0; border-right: 3px solid #3a2a63; }
+  .bar-btn { width: 46px; height: 46px; }
+  .bar-btn svg { width: 26px; height: 26px; }
+  .bar-lock { left: calc(10px + env(safe-area-inset-left, 0px)); bottom: 6px; }
+  #livingScreen .scene-wrap, #viewport, .paper-screen, #partyScreen, #whoisScreen { left: var(--rail); }
+  .round-btn { width: 52px; height: 52px; box-shadow: 0 4px 0 var(--wood), 0 6px 10px #0004; }
+  .round-btn svg { width: 29px; height: 29px; }
+  .mute-btn { top: 10px; right: max(10px, env(safe-area-inset-right)); }
+  .exit-btn { top: 10px; left: 10px; }
+  .hide-btn { bottom: 12px; }
+  .hide-btn svg { width: 36px; height: 36px; }
+  .close-corner { top: 10px; left: 10px; }
+  #colorClose, #drawClose { top: 72px; left: auto; right: max(10px, env(safe-area-inset-right)); }
+  .tv-btn { top: 10px; left: 10px; }
+  .activities { top: calc(50% + 34px); gap: 5px; right: max(12px, env(safe-area-inset-right)); }
+  .act { width: 38px; height: 38px; box-shadow: 0 3px 0 var(--wood); }
+  .act svg { width: 24px; height: 24px; }
+  .nurik { left: calc(var(--rail) + 4px); width: 84px; bottom: -20px; }
+  .tidy-btn { width: 64px; height: 64px; margin-top: -32px; }
+  .kid-pick { width: 104px; }
+  .disco { width: 76px; }
+  .dancefloor { inset: 16% 4% 3% 4%; }
+  /* The studio: a bigger sheet, with the colours and tools beside it. */
+  .studio { padding: 8px 74px 8px 8px; gap: 12px; }
+  .canvas-wrap canvas { max-height: calc(100dvh - 16px); }
+  .palette { grid-template-columns: repeat(2, 42px); gap: 9px; }
+  .swatch { width: 42px; height: 42px; }
+  .studio-tools { gap: 10px; }
+  .pick-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; padding: 12px 74px 12px 12px; }
+  .story-page, .story-shelf { padding-right: 74px; }
+  /* The monster's window. */
+  .enc-card { padding: 8px 70px; gap: 6px 26px; }
+  .enc-sticker { height: 60dvh; max-width: 34vw; }
+  .enc-name { font-size: 34px; }
+  .enc-side { gap: 8px; }
+  .enc-story { max-height: 58dvh; padding: 10px 12px; }
+  .enc-buttons { margin-top: 4px; gap: 16px; }
+  .who-stars i { width: 24px; height: 24px; }
+  .who-choices button { width: 88px; }
+  .who-speaker { width: 110px; height: 110px; }
+  .who-speaker svg { width: 60px; height: 60px; }
+}

@@ -90,3 +90,26 @@ button { font: inherit; cursor: pointer; }
 
 /* After Gizron has talked: the way to his race, a little above where "get off here" sits. */
 .race-btn { text-decoration: none; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); background: #ff9a3c; color: #fff; }
+
+/* ---------- a phone held sideways (see phone.css) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Four buttons in a square, instead of a long row. */
+  .who { top: 10px; right: calc(58px + max(10px, env(safe-area-inset-right))); }
+  .restart { top: 68px; right: calc(58px + max(10px, env(safe-area-inset-right))); }
+  .swap { bottom: 12px; right: max(10px, env(safe-area-inset-right)); }
+  .swap img { height: 42px; margin-top: 10px; }
+  .counter { top: 10px; left: max(10px, env(safe-area-inset-left)); padding: 3px 13px; font-size: 19px; }
+  .counter .star { font-size: 22px; }
+  .pick-card { max-width: calc(100vw - 150px); max-height: calc(100dvh - 26px); overflow: auto; padding: 12px 18px; }
+  .pick-card h1 { margin-bottom: 6px; font-size: 25px; }
+  .pick-row { flex-wrap: nowrap; }
+  .hero { padding: 6px; font-size: 17px; }
+  .hero .faces { height: 42dvh; }
+  .bubble { font-size: 19px; padding: 4px 12px; }
+  .toast { font-size: 21px; padding: 7px 20px; }
+  .arrow { width: 56px; height: 56px; }
+  .arrow img { height: 38px; }
+  .off-btn { bottom: 14px; padding: 8px 26px; font-size: 22px; }
+  .race-btn { bottom: 72px; }
+  .visit-card { padding: 12px; gap: 14px; max-width: calc(100vw - 250px); }
+}

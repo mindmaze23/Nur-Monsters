@@ -209,3 +209,20 @@ button { font: inherit; cursor: pointer; }
   .dots { top: calc(80px + var(--safe-t)); }
 }
 @media (prefers-reduced-motion: reduce) { .rivoni, .rivoni.talk img { animation: none; } }
+
+/* ---------- a phone held sideways (see phone.css) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-btn.book { top: 10px; left: var(--side-l); }
+  .dots { top: 8px; padding: 4px 9px; }
+  .dots li { width: 12px; height: 12px; }
+  /* All nine recipes in sight at once. */
+  .cookbook .sub { display: none; }
+  .recipes { grid-template-columns: repeat(5, 1fr); gap: 10px 9px; }
+  .recipe { gap: 2px; padding: 5px 4px 6px; border-radius: 16px; box-shadow: 0 4px 0 var(--wood); font-size: 14px; line-height: 1.1; }
+  .recipe img { height: 19dvh; }
+  .recipe .made { font-size: 20px; }
+  .preview { width: 25dvh; margin: 2px auto 8px; }
+  .decor { bottom: 5px; gap: 8px; }
+  .palette { padding: 4px 8px; gap: 5px; }
+  .palette button { width: 42px; border-radius: 12px; }
+}

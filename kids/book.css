@@ -282,3 +282,28 @@ button { cursor: pointer; }
 .race-medals i.got { border: 0; }
 
 .tidy-count { margin: 6px 0 0; font-size: .95em; }
+
+/* ---------- a phone held sideways (see phone.css) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .knob { width: 46px; height: 46px; }
+  .knob svg { width: 24px; height: 24px; }
+  .top { top: 8px; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); }
+  .turn { width: 48px; height: 78px; }
+  .turn.next { left: max(8px, env(safe-area-inset-left)); }
+  .turn.prev { right: calc(100px + max(8px, env(safe-area-inset-right))); }
+  .rail { top: 66px; bottom: 8px; right: max(8px, env(safe-area-inset-right)); width: 88px; }
+  /* One wide page that scrolls up and down, large enough to read; pulling sideways still turns it. */
+  .book { touch-action: pan-y; }
+  .book::before { inset: -8px -12px; }
+  .tall .slot, .tall .face { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+  .tall .paper { bottom: auto; height: var(--ph); }
+  .notebook, .viewer { padding: 8px 66px; }
+  .nb-steps { top: 54px; }
+  .nb-title { padding-top: 12px; }
+  .nb-say { bottom: 62px; }
+  .nb-bar { bottom: 8px; }
+  .nb-bar .btn { min-height: 46px; }
+  .nb-write { top: 27%; height: 44%; }
+  .ask-card { padding: 10px 18px 14px; gap: 8px; }
+  .ask-card img { max-height: 52dvh; }
+}

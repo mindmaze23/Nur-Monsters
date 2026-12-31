@@ -935,7 +935,9 @@ function showDraw() {
 }
 function sizeDrawCanvas() {
   const wrap = $("#drawScreen .canvas-wrap");
-  const w = Math.max(200, wrap.clientWidth), h = Math.max(200, wrap.clientHeight);
+  let w = Math.max(200, wrap.clientWidth), h = Math.max(200, wrap.clientHeight);
+  // A sheet that is already in use never shrinks (leaving full screen, say), so nothing drawn is cut off.
+  if (dc.dataset.ready) { w = Math.max(w, dc.width); h = Math.max(h, dc.height); }
   if (dc.width === Math.round(w) && dc.height === Math.round(h)) return;
   const keep = dc.dataset.ready ? dctx.getImageData(0, 0, dc.width, dc.height) : null;
   dc.width = Math.round(w); dc.height = Math.round(h);

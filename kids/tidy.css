@@ -120,3 +120,12 @@ button { font: inherit; cursor: pointer; }
   .shelf { top: calc(80px + var(--safe-t)); gap: 3px; padding: 5px 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .garb, .card-garb, .fold-garb, .arrow g { animation: none; } }
+
+/* ---------- a phone held sideways (see phone.css) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .shelf { top: 8px; left: max(10px, env(safe-area-inset-left)); gap: 4px; padding: 4px 7px; border-radius: 14px; }
+  .slot { width: 25px; border-radius: 7px; }
+  .card-garb { height: 34dvh; display: block; margin: 0 auto 8px; }
+  .dance { max-height: 50dvh; margin-bottom: 8px; }
+  .fold-card { width: min(100% - 130px, 760px); height: calc(100dvh - 26px); border-radius: 22px; }
+}

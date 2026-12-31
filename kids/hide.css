@@ -120,3 +120,13 @@ button { font: inherit; cursor: pointer; }
   .sunbar { top: calc(84px + var(--safe-t)); width: 70vw; }
 }
 @media (prefers-reduced-motion: reduce) { .fan, .kids img { animation: none; } }
+
+/* ---------- a phone held sideways (see phone.css) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .kids { margin-bottom: 8px; }
+  .kids img { height: 30dvh; }
+  .chip { top: 10px; left: max(10px, env(safe-area-inset-left)); padding: 3px 14px; font-size: 23px; }
+  .sunbar { top: 20px; height: 12px; }
+  .sun { width: 34px; height: 34px; }
+  .stars { font-size: 48px; margin-bottom: 2px; }
+}

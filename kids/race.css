@@ -152,3 +152,33 @@ button { font: inherit; cursor: pointer; }
   .track-row { grid-template-columns: repeat(2, 1fr); }
   .hint { font-size: 17px; gap: 10px; bottom: calc(118px + var(--safe-b)); }
 }
+
+/* ---------- a phone held sideways (see phone.css) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .chip { top: 10px; right: calc(60px + max(10px, env(safe-area-inset-right))); left: auto; transform: none; padding: 5px 14px; font-size: 19px; }
+  .board { top: 10px; left: max(10px, env(safe-area-inset-left)); gap: 4px; }
+  .board li { height: 34px; font-size: 16px; padding: 0 9px 0 4px; gap: 5px; border-width: 2px; }
+  .board li img { width: 28px; height: 28px; }
+  .board li b { width: 16px; }
+  .compass { bottom: 10px; }
+  .pads { bottom: 14px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  /* The whole menu in one look: driver, level and the four tracks. */
+  .overlay > .menu-card { width: 860px; padding: 8px 14px 12px; }
+  .menu-card .sub { display: none; }
+  .menu-top { margin-top: 0; gap: 30px; flex-wrap: nowrap; }
+  .hero.sm { font-size: 16px; padding: 2px 12px; gap: 0; border-radius: 16px; }
+  .hero.sm img { height: 19dvh; }
+  .lvl { min-width: 74px; padding: 4px 8px; font-size: 16px; }
+  .track-row { grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 6px; }
+  .trk { padding: 6px 4px; gap: 2px; font-size: 15px; border-radius: 16px; }
+  .trk svg { width: auto; height: 21dvh; max-width: 100%; }
+  .trk .riv img { width: 26px; height: 26px; }
+  .m-row i { width: 21px; height: 21px; font-size: 15px; }
+  .keys-hint { display: none; }
+  .medal { font-size: 44px; }
+  .done-carrots { font-size: 17px; }
+  .done-note { font-size: 15px; margin: 0 0 2px; }
+  .final { margin: 4px auto 8px; gap: 3px; }
+  .final li { font-size: 16px; padding: 1px 10px; }
+  .final li img { width: 26px; height: 26px; }
+}

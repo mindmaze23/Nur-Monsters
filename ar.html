@@ -438,5 +438,7 @@ $("#arClose").addEventListener("click", () => {
   $("#arStage").hidden = true;
 });
 </script>
+<!-- The installed site is locked sideways; the camera page turns freely. -->
+<script>screen.orientation?.lock?.("any").catch(() => {});</script>
 </body>
 </html>
