@@ -365,6 +365,7 @@ html[dir="rtl"] .enc-glow { left: 70%; }
 .close-corner { position: absolute; top: 18px; left: 18px; z-index: 5; }   /* the right corner is the mute button's */
 #viewer img { max-width: 90vw; max-height: 80dvh; border-radius: 12px; background: #fff; box-shadow: 0 20px 40px #000a; }
 .viewer-print { position: absolute; top: 106px; left: 18px; z-index: 5; }   /* under the close button */
+.viewer-trash { position: absolute; top: 194px; left: 18px; z-index: 5; }   /* under the print button */
 /* the question before printing, above the drawing viewer */
 .print-ask { z-index: 12; }
 .print-ask .ask-card {
@@ -416,6 +417,7 @@ html[dir="rtl"] .jar-fill { inset: 0 0 0 auto; }
 @keyframes shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
 .slot.art { aspect-ratio: 4 / 3; background: #fff; border: 3px solid #e7d6b8; }
 .slot.art img { width: 100%; height: 100%; object-fit: contain; }
+.slot.art img { filter: none; opacity: 1; } .slot.art::after { content: none; }   /* a drawing is never a missing sticker */
 
 /* ---------- party ---------- */
 #partyScreen { background: #1a0f3a; bottom: calc(var(--bar) + var(--safe-b)); overflow: hidden; }

@@ -145,7 +145,7 @@ function tidyBox() {
     ${rounds ? `<p class="tidy-count">החדר סודר ${rounds === 1 ? "פעם אחת" : `${rounds} פעמים`}</p>` : ""}
   </div>`;
 }
-const myArt = [...(app.art || [])].reverse().slice(0, 9);   // newest first, as the page shows them
+let myArt = [...(app.art || [])].reverse().slice(0, 9);   // newest first, as the page shows them
 function artPage() {
   const art = myArt;
   return `<div class="pg toc"><h2>הציורים שלי</h2>${art.length
@@ -302,13 +302,32 @@ book.addEventListener("click", e => {
 // sheet (kids/printer.js), with the monster's QR code at the foot (scanning it brings the monster up in AR).
 // A coloring page, or a drawing the child colored or drew ("הציורים שלי"), printed in its colors: a black-and-white
 // printer turns them into greys by itself.
-let printWhat = null;
-function askPrint(what, img, text, voice) {
-  printWhat = what;
+// The same window asks before a saved drawing is deleted.
+let printWhat = null, deleting = null;
+function askFor(img, text, yes) {
   $("#askImg").src = img;
   $("#askText").textContent = text;
+  $("#askYes").textContent = yes;
   $("#printAsk").hidden = false;
+}
+function askPrint(what, img, text, voice) {
+  printWhat = what; deleting = null;
+  askFor(img, text, "כן, להדפיס");
   play(voice, null);
+}
+function askDelete(art) {
+  deleting = art; printWhat = null;
+  stopVoice();
+  askFor(art.data, "למחוק את הציור הזה?", "כן, למחוק");
+}
+// The drawings live in the kids' app's store (nur-kids.v1); the book takes the one deleted out of it and redraws.
+function deleteArt(a) {
+  const s = read("nur-kids.v1") || {};
+  s.art = (s.art || []).filter(x => x.at !== a.at || x.data !== a.data);
+  try { localStorage.setItem("nur-kids.v1", JSON.stringify(s)); } catch { /* private mode */ }
+  myArt = [...s.art].reverse().slice(0, 9);
+  closeViewer();
+  show();
 }
 function printColoring(id) {
   askPrint({ monster: id }, asset(id, "coloring.webp"), "רוצים להדפיס את דף הצביעה הזה?", "kids/assets/voice/print_ask.mp3?v=2");
@@ -316,11 +335,13 @@ function printColoring(id) {
 $("#askYes").addEventListener("click", () => {
   stopVoice();
   $("#printAsk").hidden = true;
-  printSheet(printWhat);
+  if (deleting) { deleteArt(deleting); deleting = null; }
+  else printSheet(printWhat);
 });
 $("#askNo").addEventListener("click", () => { stopVoice(); $("#printAsk").hidden = true; });
-// A drawing of the child's own opens with a print button beside it.
+// A drawing of the child's own opens with a print button and a delete button beside it.
 let viewerArt = null;
+$("#viewerTrash").addEventListener("click", () => { if (viewerArt) askDelete(viewerArt); });
 $("#viewerPrint").addEventListener("click", () => {
   if (viewerArt) askPrint({ monster: viewerArt.m || 0, art: viewerArt.data }, viewerArt.data, "רוצים להדפיס את הציור הזה?", "kids/assets/voice/print_art.mp3?v=1");
 });
@@ -328,6 +349,7 @@ function openViewer(img, video, art = null) {
   stopVoice();
   viewerArt = art;
   $("#viewerPrint").hidden = !art;
+  $("#viewerTrash").hidden = !art;
   $("#viewerImg").hidden = !img; $("#viewerVideo").hidden = !video;
   if (img) $("#viewerImg").src = img;
   if (video) { const v = $("#viewerVideo"); v.src = video; v.muted = muted; v.play().catch(() => {}); }

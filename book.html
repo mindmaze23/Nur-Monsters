@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kids/book.css?v=6">
+<link rel="stylesheet" href="kids/book.css?v=7">
 <link rel="stylesheet" href="kids/phone.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="kids/assets/icon-192.png">
@@ -50,6 +50,7 @@
 
 <div id="viewer" class="viewer" hidden>
   <button class="knob print" id="viewerPrint" aria-label="להדפיס את הציור" hidden><svg viewBox="0 0 48 48"><path d="M14 18V6h20v12M14 34H8V18h32v16h-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M14 28h20v14H14z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></button>
+  <button class="knob trash" id="viewerTrash" aria-label="למחוק את הציור" hidden><svg viewBox="0 0 48 48"><path d="M9 13h30M19 13V8h10v5M13 13l2 27h18l2-27" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="knob close" id="viewerClose" aria-label="סגירה"><svg viewBox="0 0 48 48"><path d="m13 13 22 22m0-22L13 35" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
   <img id="viewerImg" alt="">
   <video id="viewerVideo" controls playsinline></video>
@@ -58,7 +59,7 @@
 <script src="kids/data.js?v=2"></script>
 <script src="monster-stories.js?v=2"></script>
 <script src="media/ar/monsters.js?v=2"></script>
-<!-- Before printing: the page itself, and the question (on screen and spoken). -->
+<!-- Before printing or deleting: the page itself, and the question. -->
 <div id="printAsk" class="viewer print-ask" hidden>
   <div class="ask-card">
     <img id="askImg" alt="דף הצביעה">
@@ -74,7 +75,7 @@
 <script src="media/write/cues.js?v=2"></script>
 <script src="kids/notebook.js"></script>
 <script src="kids/printer.js?v=1"></script>
-<script src="kids/book.js?v=7"></script>
+<script src="kids/book.js?v=8"></script>
 <script src="kids/phone.js?v=1"></script>
 </body>
 </html>

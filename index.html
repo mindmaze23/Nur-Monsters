@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Varela+Round&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kids/app.css?v=8">
+<link rel="stylesheet" href="kids/app.css?v=9">
 <link rel="stylesheet" href="kids/phone.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="kids/assets/icon-192.png">
@@ -204,15 +204,16 @@
     <img id="viewerImg" alt="ציור שלי">
     <button class="round-btn close-corner" id="viewerClose" aria-label="סגירה"><svg viewBox="0 0 48 48"><use href="#i-close"/></svg></button>
     <button class="round-btn viewer-print" id="viewerPrint" aria-label="להדפיס את הציור"><svg viewBox="0 0 48 48"><use href="#i-print"/></svg></button>
+    <button class="round-btn viewer-trash" id="viewerTrash" aria-label="למחוק את הציור"><svg viewBox="0 0 48 48"><use href="#i-trash"/></svg></button>
   </div>
 
-  <!-- Before printing a drawing: the drawing itself and the question, on screen and spoken (kids/printer.js prints). -->
+  <!-- Before printing or deleting a drawing: the drawing itself and the question (kids/printer.js prints). -->
   <div id="printAsk" class="overlay print-ask" hidden>
     <div class="ask-card" role="dialog" aria-labelledby="askText">
       <img id="askImg" alt="הציור">
       <p id="askText">רוצים להדפיס את הציור הזה?</p>
       <div class="ask-row">
-        <button class="round-btn go" id="askYes" aria-label="כן, להדפיס"><svg viewBox="0 0 48 48"><use href="#i-print"/></svg></button>
+        <button class="round-btn go" id="askYes" aria-label="כן, להדפיס"><svg viewBox="0 0 48 48"><use id="askYesIcon" href="#i-print"/></svg></button>
         <button class="round-btn" id="askNo" aria-label="לא עכשיו"><svg viewBox="0 0 48 48"><use href="#i-close"/></svg></button>
       </div>
     </div>
@@ -287,7 +288,7 @@
 <script src="kids/data.js?v=2"></script>
 <script src="media/ar/monsters.js?v=2"></script>
 <script src="kids/printer.js?v=1"></script>
-<script src="kids/app.js?v=5"></script>
+<script src="kids/app.js?v=6"></script>
 <script src="kids/phone.js?v=1"></script>
 </body>
 </html>

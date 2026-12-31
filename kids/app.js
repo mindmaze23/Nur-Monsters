@@ -705,23 +705,43 @@ function renderAlbum() {
 $("#viewerClose").addEventListener("click", () => { $("#viewer").hidden = true; });
 let viewerArt = null;   // the drawing open in the viewer ("הציורים שלי" in the album)
 $("#viewerPrint").addEventListener("click", () => { if (viewerArt) askPrint(viewerArt.data, viewerArt.m); });
+$("#viewerTrash").addEventListener("click", () => { if (viewerArt) askDelete(viewerArt); });
 
 /* ---------------- printing a drawing ---------------- */
 // First the drawing and the question, on screen and aloud; then it is printed alone on an A4 sheet (kids/printer.js),
 // with no name, and with the monster's QR code at the foot when it is a monster the child colored. It is printed in
 // its colors: a black-and-white printer turns them into greys by itself.
-let printing = null;
-function askPrint(data, monster) {
-  printing = { art: data, monster: monster || 0 };
+// The same window asks before a saved drawing is deleted.
+let printing = null, deleting = null;
+function askFor(data, text, yesLabel, yesIcon) {
   $("#askImg").src = data;
+  $("#askText").textContent = text;
+  $("#askYes").setAttribute("aria-label", yesLabel);
+  $("#askYesIcon").setAttribute("href", yesIcon);
   $("#printAsk").hidden = false;
+}
+function askPrint(data, monster) {
+  printing = { art: data, monster: monster || 0 }; deleting = null;
+  askFor(data, "רוצים להדפיס את הציור הזה?", "כן, להדפיס", "#i-print");
   Sound.play(`kids/assets/voice/print_art.mp3${AUDIO_V}`);
+}
+function askDelete(art) {
+  deleting = art; printing = null;
+  Sound.stopVoice();
+  askFor(art.data, "למחוק את הציור הזה?", "כן, למחוק", "#i-trash");
 }
 $("#askYes").addEventListener("click", () => {
   Sound.stopVoice();
   Sound.sfx("tap");
   $("#printAsk").hidden = true;
-  if (printing) printSheet(printing);
+  if (deleting) {
+    const i = S.art.indexOf(deleting);
+    if (i >= 0) { S.art.splice(i, 1); save(); }
+    deleting = viewerArt = null;
+    $("#viewer").hidden = true;
+    renderAlbum();
+  }
+  else if (printing) printSheet(printing);
 });
 $("#askNo").addEventListener("click", () => { Sound.stopVoice(); Sound.sfx("tap"); $("#printAsk").hidden = true; });
 
