@@ -17,7 +17,8 @@ Asked for by the user:
 voice). They cost Kolbo credits, so they need a cap from the user. Do not merge to `main` without them.
 
 ## State (2026-12-31)
-The player choice and the table of records are merged into the current site code. The shouts and the narrator's results
-are still on the branch `nur-scores-and-names` (`kids/narrator.js`, `media/results`, `tools/results`, and the calls in
-the other games). In `kids/hide.js` they are switched off by `VOICES`: turn it on, and load `kids/narrator.js` in
+The player choice and the table of records are merged into the current site code. So are the shouts: they needed no new
+recordings, `tools/hide/names.py` cuts each name out of the monster's writing-notebook recording. The narrator's results are
+still on the branch `nur-scores-and-names` (`kids/narrator.js`, `media/results`, `tools/results`, and the calls in
+the other games). In `kids/hide.js` it is switched off by `VOICES`: turn it on, and load `kids/narrator.js` in
 `hide.html`, once every recording exists.

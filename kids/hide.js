@@ -1,7 +1,7 @@
 "use strict";
 /* "Hide and seek in the yard": monsters peek out from behind the bushes, the tree, the shed and the doghouse, and the
    child catches them with a tap. A caught monster shows off a trick and ducks back; one left alone just hides again.
-   Nur or Emil is chosen first, and each has his own column in the table of records.
+   Each caught monster shouts its name. Nur or Emil is chosen first, and each has his own column in the table of records.
    Nothing is ever lost. Over the round the pace rises: more monsters at once, shorter peeks. The cat, the birds, the
    hedgehog and the snail cheer every catch, and throw a party when the sun has crossed the sky. */
 const $ = s => document.querySelector(s);
@@ -55,10 +55,11 @@ let muted = QUIET || !!read(APP_KEY).muted;
 const sfx = (name, vol = .6) => { if (muted) return; const a = new Audio(`kids/assets/sfx/${name}.mp3`); a.volume = vol; a.play().catch(() => {}); };
 const music = new Audio("kids/assets/music/party.mp3");
 music.loop = true; music.volume = .13; music.muted = muted;
-// Every monster shouts its own name in its own voice (media/hide/NN.mp3), and the narrator reads the result
-// (kids/narrator.js). Both wait for their recordings (docs/superpowers/specs/2026-12-29-names-results-records.md).
+// The narrator reading the result (kids/narrator.js) waits for its recordings
+// (docs/superpowers/specs/2026-12-29-names-results-records.md).
 const VOICES = false;
-const shout = id => { if (muted || !VOICES) return; const a = new Audio(`media/hide/${pad2(id)}.mp3?v=1`); a.volume = 1; a.play().catch(() => {}); };
+// Every monster shouts its own name in its own voice (media/hide/NN.mp3, made by tools/hide/names.py).
+const shout = id => { if (muted) return; const a = new Audio(`media/hide/${pad2(id)}.mp3?v=1`); a.volume = 1; a.play().catch(() => {}); };
 function setMuted(on) {
   muted = on; music.muted = on;
   if (on && VOICES) Narrator.stop();
@@ -153,8 +154,8 @@ function caught(el, img, anim, s, m) {
   const r = img.getBoundingClientRect(), sr = scene.getBoundingClientRect();
   const x = r.left + r.width / 2 - sr.left, y = r.top - sr.top;
   sparkles(x, y + r.height / 3, 16);
-  sfx("sparkle", VOICES ? .3 : .55);
-  if (VOICES) shout(m.id); else setTimeout(() => sfx("pop", .45), 120);
+  sfx("sparkle", .3);
+  shout(m.id);
   nameTag(m.name, x, Math.max(y, 30));
   score++; $("#score").textContent = score;
   const chip = $(".score"); chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump");
