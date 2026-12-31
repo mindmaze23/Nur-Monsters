@@ -319,9 +319,10 @@ function land(step, target, el) {
   sfx(step.sfx || "pop", .55);
 }
 
-// A tool that is worked back and forth across a place (the knife on the board, the rolling pin on the tray): counts
-// how far the finger has travelled, in widths of the place, and calls onMove(travel, x%) as it goes.
-function backAndForth(place, els, onMove) {
+// A tool that is worked back and forth across a place: counts how far the finger has travelled, in widths (or heights)
+// of the place, and calls onMove(travel, at%) as it goes. The knife saws sideways along its blade (axis "x"); the rolling
+// pin lies across the tray and rolls up and down over the dough, never along its own length (axis "y").
+function backAndForth(place, els, onMove, axis = "x") {
   let dir = 0;
   const down = e => {
     if (busy) return;
@@ -329,13 +330,14 @@ function backAndForth(place, els, onMove) {
     const el = e.currentTarget; el.setPointerCapture(e.pointerId);
     place.querySelector(".hint")?.remove();
     const r = place.querySelector(".pic").getBoundingClientRect();
-    let lastX = e.clientX;
+    const Y = axis === "y", at = ev => Y ? ev.clientY : ev.clientX, span = Y ? r.height : r.width, start = Y ? r.top : r.left;
+    let last = at(e);
     const move = ev => {
-      const dx = ev.clientX - lastX; lastX = ev.clientX;
+      const dx = at(ev) - last; last = at(ev);
       if (!dx) return;
       const d = Math.sign(dx);
       if (d !== dir) { if (dir) sfx("click", .3); dir = d; }
-      onMove(Math.abs(dx) / r.width, clamp((ev.clientX - r.left) / r.width * 100, 12, 88));
+      onMove(Math.abs(dx) / span, Y ? clamp((at(ev) - start) / span * 100, 24, 72) : clamp((at(ev) - start) / span * 100, 12, 88));
       idle();
     };
     const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
@@ -344,6 +346,7 @@ function backAndForth(place, els, onMove) {
   for (const el of els) el.onpointerdown = down;
 }
 const SIDE_HINT = `<svg viewBox="0 0 100 40" width="100%" height="100%"><path d="M14 20h72M28 8 12 20l16 12M72 8l16 12-16 12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const UPDOWN_HINT = `<svg viewBox="0 0 40 100" width="100%" height="100%"><path d="M20 14v72M8 28l12-16 12 16M8 72l12 16 12-16" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function addHint(el, cls, css, html = "") {
   const h = document.createElement("div");
   h.className = "hint " + cls; h.style.cssText = css; h.innerHTML = html;
@@ -392,9 +395,9 @@ function stepCut(step) {
 function stepRoll(step) {
   const tray = tools[step.at], food = tray.querySelector(".food");
   const pin = document.createElement("img");
-  pin.className = "pin"; pin.src = img("pin"); pin.alt = ""; pin.style.left = "50%";
+  pin.className = "pin"; pin.src = img("pin"); pin.alt = ""; pin.style.left = "50%"; pin.style.top = "46%";
   tray.append(pin);
-  addHint(tray, "side", "left:20%;top:-40%;width:60%;height:32%", SIDE_HINT);
+  addHint(tray, "side", "left:101%;top:5%;width:22%;height:90%", UPDOWN_HINT);
   tray.classList.add("target");
   let travel = 0, finished = false;
   const need = 3;
@@ -407,7 +410,7 @@ function stepRoll(step) {
       stepDone(...centre(tray));
     }
   };
-  backAndForth(tray, [tray], (d, x) => { travel += d; pin.style.left = x + "%"; progress(); });
+  backAndForth(tray, [tray], (d, y) => { travel += d * 1.6; pin.style.top = y + "%"; progress(); }, "y");
   current.cheat = () => { travel = need; progress(); };
   idle(() => tray.classList.add("target"));
 }
@@ -536,11 +539,13 @@ function stepStir(step) {
   hint.innerHTML = `<svg viewBox="0 0 100 60" width="100%" height="100%"><path d="M50 6a44 24 0 1 1-38 12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 8"/><path d="m4 10 8 9 10-6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   bowl.append(hint);
   bowl.classList.add("target");
-  let total = 0, last = null, finished = false;
+  // total counts every turn of the finger towards the goal; turn is the signed angle, so the swirl (and the orange on the
+  // juicer) turns the same way the finger goes.
+  let total = 0, turn = 0, last = null, finished = false;
   const need = (step.turns || 3) * Math.PI * 2;
   const progress = () => {
     const p = Math.min(1, total / need);
-    swirl.style.rotate = total * 57.3 + "deg";
+    swirl.style.rotate = turn * 57.3 + "deg";
     batter.style.opacity = p;
     if (step.whisk === false) swirl.style.opacity = 1 - p * .55;
     if (p >= 1 && !finished) { finished = true; whisk.remove(); hint.remove(); bowl.classList.remove("target"); bowl.onpointerdown = null; stepDone(...centre(bowl)); }
@@ -553,7 +558,7 @@ function stepStir(step) {
     const move = ev => {
       const a = Math.atan2(ev.clientY - cy, ev.clientX - cx);
       let d = a - last; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
-      last = a; total += Math.abs(d);
+      last = a; total += Math.abs(d); turn += d;
       const wx = (ev.clientX - r.left) / r.width * 100, wy = (ev.clientY - r.top) / r.height * 100;
       whisk.style.left = Math.max(18, Math.min(82, wx)) + "%"; whisk.style.top = Math.max(8, Math.min(40, wy)) + "%";
       progress();
@@ -565,7 +570,7 @@ function stepStir(step) {
     };
     bowl.addEventListener("pointermove", move); bowl.addEventListener("pointerup", up);
   };
-  current.cheat = () => { total = need; progress(); };
+  current.cheat = () => { total = need; turn = need; progress(); };
   idle(() => bowl.classList.add("target"));
 }
 
